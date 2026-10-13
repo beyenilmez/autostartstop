@@ -28,13 +28,15 @@ import org.junit.jupiter.params.provider.CsvSource;
  * iteration to skip this class via the {@code velocity-boot} tag. Cached Velocity downloads live in
  * {@code build/velocity-cache}; clean it (or run {@code ./gradlew clean}) to refresh.
  *
- * <p>Matrix (each row is a {@code (version, build)} pair, resolved against PaperMC's Fill v3 API):
+ * <p>Matrix (each row is a {@code (version, build, javaVersion)} triple; Velocity builds are
+ * resolved against PaperMC's Fill v3 API and Java executables are supplied by Gradle toolchains):
  *
  * <ul>
- *   <li>{@code 3.4.0 / 566} — stated minimum supported version (vanilla 3.4.0 install).
- *   <li>{@code 3.5.0-SNAPSHOT / 595} — latest 3.5 build, pinned for reproducibility.
- *   <li>{@code latest / latest} — bleeding edge; resolved at run time and tracks newer version
- *       families automatically.
+ *   <li>{@code 3.4.0 / 566 / 21} — stated minimum supported Velocity and Java versions.
+ *   <li>{@code 3.5.1 / 615 / 21} — latest 3.x release, pinned for reproducibility.
+ *   <li>{@code 4.2.0 / 30 / 25} — current stable 4.x release, pinned for reproducibility.
+ *   <li>{@code latest / latest / 25} — bleeding edge; resolved at run time and tracks newer version
+ *       families automatically. Update the Java version if its runtime requirement changes.
  * </ul>
  */
 @Tag("velocity-boot")
@@ -92,19 +94,22 @@ class VelocityBootIT {
    */
   private static final String PROXY_START_ACTION_MARKER = "coverage:proxy_start";
 
-  @ParameterizedTest(name = "Velocity {0} build {1}")
+  @ParameterizedTest(name = "Velocity {0} build {1} on Java {2}")
   @CsvSource({
-    "3.4.0,           566",
-    "3.5.0-SNAPSHOT,  595",
-    "latest,          latest",
+    "3.4.0,           566,     21",
+    "3.5.1,           615,     21",
+    "4.2.0,           30,      25",
+    "latest,          latest,  25",
   })
-  void pluginLoadsAgainstVelocity(String version, String build, @TempDir Path runDirectory)
-      throws Exception {
+  void pluginLoadsAgainstVelocity(
+      String version, String build, int javaVersion, @TempDir Path runDirectory) throws Exception {
+    Path javaBin = locateJavaBinary(javaVersion);
     Path velocityJar = VelocityJarResolver.resolve(version, build);
     Path pluginJar = locatePluginJar();
     seedPluginConfig(runDirectory, COVERAGE_CONFIG_RESOURCE);
 
-    try (VelocityProcess proxy = VelocityProcess.start(velocityJar, pluginJar, runDirectory)) {
+    try (VelocityProcess proxy =
+        VelocityProcess.start(javaBin, velocityJar, pluginJar, runDirectory)) {
       proxy.awaitReady(BOOT_TIMEOUT);
       // Wait for the proxy_start rule's async LogAction to complete. The rule executor runs
       // actions on its own thread pool, so this log line normally arrives after "Done (X.XXs)!".
@@ -163,6 +168,19 @@ class VelocityBootIT {
       }
       Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
     }
+  }
+
+  private static Path locateJavaBinary(int javaVersion) {
+    String property = "velocity.java." + javaVersion;
+    String executable = System.getProperty(property);
+    assertNotNull(
+        executable,
+        "System property '"
+            + property
+            + "' must be set by the Gradle test task. Run via ./gradlew test.");
+    Path javaBin = Path.of(executable);
+    assertTrue(Files.isRegularFile(javaBin), "Java executable not found at " + javaBin);
+    return javaBin;
   }
 
   private static Path locatePluginJar() {

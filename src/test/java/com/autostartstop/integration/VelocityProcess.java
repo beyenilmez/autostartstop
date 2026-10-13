@@ -49,10 +49,10 @@ final class VelocityProcess implements AutoCloseable {
   }
 
   /**
-   * Boots Velocity in {@code runDirectory} with {@code pluginJar} mounted at {@code
-   * <runDirectory>/plugins/}.
+   * Boots Velocity using {@code javaBin} in {@code runDirectory} with {@code pluginJar} mounted at
+   * {@code <runDirectory>/plugins/}.
    */
-  static VelocityProcess start(Path velocityJar, Path pluginJar, Path runDirectory)
+  static VelocityProcess start(Path javaBin, Path velocityJar, Path pluginJar, Path runDirectory)
       throws IOException {
     Path pluginsDir = runDirectory.resolve("plugins");
     Files.createDirectories(pluginsDir);
@@ -61,11 +61,9 @@ final class VelocityProcess implements AutoCloseable {
         pluginsDir.resolve(pluginJar.getFileName()),
         StandardCopyOption.REPLACE_EXISTING);
 
-    String javaBin =
-        Path.of(System.getProperty("java.home"), "bin", "java").toAbsolutePath().toString();
     ProcessBuilder pb =
         new ProcessBuilder(
-            javaBin,
+            javaBin.toAbsolutePath().toString(),
             "-Xms128M",
             "-Xmx256M",
             // SimpleTerminalConsole probes for a real TTY; suppress JLine to keep logs plain text.

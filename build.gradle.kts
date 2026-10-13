@@ -79,6 +79,19 @@ tasks {
             }
         }
         // VelocityBootIT boots a real Velocity proxy with the relocated jar.
+        // Each VelocityBootIT matrix row selects its own proxy runtime.
+        if (!project.hasProperty("fastTests")) {
+            val toolchains = project.extensions.getByType<JavaToolchainService>()
+            for (javaVersion in listOf(21, 25)) {
+                val launcher = toolchains.launcherFor {
+                    languageVersion = JavaLanguageVersion.of(javaVersion)
+                }
+                systemProperty(
+                    "velocity.java.$javaVersion",
+                    launcher.get().executablePath.asFile.absolutePath
+                )
+            }
+        }
         dependsOn(shadowJar)
         systemProperty(
             "autostartstop.jar",
