@@ -1,5 +1,9 @@
 package com.autostartstop.integration;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -24,7 +28,8 @@ import java.util.regex.Pattern;
  * <p>Both {@code version} and {@code build} accept the literal {@code "latest"} sentinel:
  *
  * <ul>
- *   <li>{@code version="latest"} resolves to the highest version in the {@code 3.0.0} family.
+ *   <li>{@code version="latest"} resolves to the first version in the newest family, including
+ *       snapshots, using PaperMC's newest-first ordering.
  *   <li>{@code build="latest"} resolves to the highest build of the chosen version.
  * </ul>
  */
@@ -34,8 +39,8 @@ final class VelocityJarResolver {
   private static final Path CACHE_DIR = Path.of("build", "velocity-cache");
   private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(30);
 
-  /** The modern Velocity family this resolver targets when {@code version="latest"}. */
-  private static final String VERSION_FAMILY = "3.0.0";
+  private static final String USER_AGENT =
+      "AutoStartStop-integration-tests (https://github.com/beyenilmez/autostartstop)";
 
   private static final Pattern URL_FIELD = Pattern.compile("\"url\"\\s*:\\s*\"([^\"]+)\"");
   private static final Pattern NAME_FIELD =
@@ -49,8 +54,8 @@ final class VelocityJarResolver {
    * Returns a path to the Velocity jar for the given {@code version} and {@code build}, downloading
    * it on first request.
    *
-   * @param version a Velocity version string (e.g. {@code "3.4.0"}, {@code "3.5.0-SNAPSHOT"}) or
-   *     the literal {@code "latest"}
+   * @param version a Velocity version string (e.g. {@code "3.4.0"}, {@code "4.2.0"}) or the literal
+   *     {@code "latest"}
    * @param build a numeric build id (e.g. {@code "566"}) or the literal {@code "latest"}
    */
   static Path resolve(String version, String build) throws IOException, InterruptedException {
@@ -67,16 +72,20 @@ final class VelocityJarResolver {
 
   private static String fetchLatestVersion() throws IOException, InterruptedException {
     URI uri = URI.create(API_BASE);
-    String body = httpGetText(uri);
-    // Family blocks list versions newest-first, e.g. "3.0.0": ["3.5.0-SNAPSHOT", "3.4.0", ...].
-    Pattern familyVersions =
-        Pattern.compile("\"" + Pattern.quote(VERSION_FAMILY) + "\"\\s*:\\s*\\[\\s*\"([^\"]+)\"");
-    Matcher m = familyVersions.matcher(body);
-    if (!m.find()) {
-      throw new IOException(
-          "Could not find '" + VERSION_FAMILY + "' family in PaperMC response: " + body);
+    return parseLatestVersion(httpGetText(uri));
+  }
+
+  static String parseLatestVersion(String body) throws IOException {
+    // Follow the API's newest-first family/version ordering instead of pinning a major family.
+    JsonObject versions =
+        JsonParser.parseString(body).getAsJsonObject().getAsJsonObject("versions");
+    for (JsonElement family : versions.asMap().values()) {
+      JsonArray familyVersions = family.getAsJsonArray();
+      if (!familyVersions.isEmpty()) {
+        return familyVersions.get(0).getAsString();
+      }
     }
-    return m.group(1);
+    throw new IOException("Could not find any Velocity versions in PaperMC response: " + body);
   }
 
   private static BuildArtifact fetchBuildArtifact(String version, String build)
@@ -94,7 +103,12 @@ final class VelocityJarResolver {
   private static void download(URI uri, Path target) throws IOException, InterruptedException {
     Path tmp = Files.createTempFile(target.getParent(), "velocity-", ".part");
     try {
-      HttpRequest request = HttpRequest.newBuilder(uri).timeout(HTTP_TIMEOUT).GET().build();
+      HttpRequest request =
+          HttpRequest.newBuilder(uri)
+              .header("User-Agent", USER_AGENT)
+              .timeout(HTTP_TIMEOUT)
+              .GET()
+              .build();
       HttpResponse<Path> response =
           newHttpClient().send(request, HttpResponse.BodyHandlers.ofFile(tmp));
       if (response.statusCode() != 200) {
@@ -107,7 +121,12 @@ final class VelocityJarResolver {
   }
 
   private static String httpGetText(URI uri) throws IOException, InterruptedException {
-    HttpRequest request = HttpRequest.newBuilder(uri).timeout(HTTP_TIMEOUT).GET().build();
+    HttpRequest request =
+        HttpRequest.newBuilder(uri)
+            .header("User-Agent", USER_AGENT)
+            .timeout(HTTP_TIMEOUT)
+            .GET()
+            .build();
     HttpResponse<String> response =
         newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     if (response.statusCode() != 200) {
