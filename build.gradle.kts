@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.autostartstop"
-version = "1.1.0-beta"
+version = file("VERSION").readText().trim()
 
 repositories {
     mavenCentral()

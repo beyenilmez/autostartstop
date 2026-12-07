@@ -98,9 +98,3 @@ This plugin uses [bStats](https://bstats.org/docs/server-owners) to collect anon
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](https://www.gnu.org/licenses/gpl-3.0.html) for more information.
-
-
-
-
-
-
