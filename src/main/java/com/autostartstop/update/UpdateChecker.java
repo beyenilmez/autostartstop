@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 
 /**
- * Checks the project's VERSION file on the main branch for a newer plugin version and notifies
- * when an update is available.
+ * Checks the project's VERSION file on the main branch for a newer plugin version and notifies when
+ * an update is available.
  */
 public class UpdateChecker {
   private static final Logger logger = PluginLogger.get(UpdateChecker.class);
