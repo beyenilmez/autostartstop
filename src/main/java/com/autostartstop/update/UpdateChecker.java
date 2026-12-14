@@ -12,12 +12,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 
 /**
- * Checks the project's build.gradle.kts on the main branch for a newer plugin version and notifies
+ * Checks the project's VERSION file on the main branch for a newer plugin version and notifies
  * when an update is available.
  */
 public class UpdateChecker {
@@ -26,10 +25,8 @@ public class UpdateChecker {
       "https://github.com/beyenilmez/autostartstop/releases";
   private static final String MODRINTH = "https://modrinth.com/plugin/autostartstop";
   private static final String HANGAR = "https://hangar.papermc.io/beyenilmez/AutoStartStop";
-  private static final String BUILD_GRADLE_URL =
-      "https://raw.githubusercontent.com/beyenilmez/autostartstop/refs/heads/main/build.gradle.kts";
-  private static final Pattern VERSION_PATTERN =
-      Pattern.compile("^\\s*version\\s*=\\s*\"([^\"]+)\"", Pattern.MULTILINE);
+  private static final String VERSION_URL =
+      "https://raw.githubusercontent.com/beyenilmez/autostartstop/refs/heads/main/VERSION";
   private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(10);
 
   private static final AtomicInteger threadCounter = new AtomicInteger(0);
@@ -94,7 +91,7 @@ public class UpdateChecker {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build()) {
       HttpRequest request =
-          HttpRequest.newBuilder(URI.create(BUILD_GRADLE_URL))
+          HttpRequest.newBuilder(URI.create(VERSION_URL))
               .timeout(HTTP_TIMEOUT)
               .header("Accept", "text/plain")
               .GET()
@@ -106,23 +103,13 @@ public class UpdateChecker {
       }
       return parseVersion(response.body());
     } catch (Exception e) {
-      logger.debug("Failed to fetch build.gradle.kts: {}", e.getMessage());
+      logger.debug("Failed to fetch VERSION: {}", e.getMessage());
       return Optional.empty();
     }
   }
 
-  static Optional<String> parseVersion(String buildScript) {
-    if (buildScript == null || buildScript.isEmpty()) {
-      return Optional.empty();
-    }
-    Matcher m = VERSION_PATTERN.matcher(buildScript);
-    if (m.find()) {
-      String version = m.group(1).trim();
-      if (!version.isEmpty()) {
-        return Optional.of(version);
-      }
-    }
-    return Optional.empty();
+  static Optional<String> parseVersion(String contents) {
+    return Optional.ofNullable(contents).map(String::trim).filter(version -> !version.isEmpty());
   }
 
   private void logUpdateAvailable(String latest) {
