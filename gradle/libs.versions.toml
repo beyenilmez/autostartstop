@@ -7,10 +7,9 @@ velocity = "3.4.0"
 
 # Libraries
 boostedYaml = "1.3.7"
-ampapi = "2620.4.0"
-result4j = "1.2.0"
+ampapi = "2.0.0"
 cronUtils = "9.2.1"
-gson = "2.14.0"
+gson = "2.15.0"
 bstats = "3.2.1"
 
 # Testing
@@ -30,8 +29,7 @@ velocity-api = { group = "com.velocitypowered", name = "velocity-api", version.r
 boosted-yaml = { group = "dev.dejvokep", name = "boosted-yaml", version.ref = "boostedYaml" }
 
 # AMP API
-ampapi = { group = "dev.neuralnexus", name = "ampapi", version.ref = "ampapi" }
-result4j = { group = "com.github.sviperll", name = "result4j", version.ref = "result4j" }
+ampapi = { group = "com.bedirhanyenilmez", name = "ampapi", version.ref = "ampapi" }
 
 # Utilities
 cron-utils = { group = "com.cronutils", name = "cron-utils", version.ref = "cronUtils" }
@@ -45,9 +43,6 @@ junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.r
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { group = "org.mockito", name = "mockito-junit-jupiter", version.ref = "mockito" }
-
-[bundles]
-amp = ["ampapi", "result4j"]
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

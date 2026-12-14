@@ -23,11 +23,6 @@
         "description": "Group all GitHub Actions updates into a single PR",
         "matchManagers": ["github-actions"],
         "groupName": "GitHub Actions"
-      },
-      {
-        "description": "AMP API lives in the NeuralNexus Maven repo",
-        "matchPackageNames": ["dev.neuralnexus:ampapi"],
-        "registryUrls": ["https://maven.neuralnexus.dev/releases"]
       }
     ],
     "customManagers": [

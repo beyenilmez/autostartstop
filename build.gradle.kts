@@ -13,9 +13,6 @@ repositories {
     
     // PaperMC repository (Velocity API)
     maven("https://repo.papermc.io/repository/maven-public/")
-    
-    // NeuralNexus repository (AMP API)
-    maven("https://maven.neuralnexus.dev/releases")
 }
 
 java {
@@ -43,7 +40,7 @@ dependencies {
     implementation(libs.boosted.yaml)
     
     // AMP API for AMP panel server control
-    implementation(libs.bundles.amp)
+    implementation(libs.ampapi)
     
     // Cron-utils for cron expression parsing
     implementation(libs.cron.utils)

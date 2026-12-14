@@ -12,10 +12,10 @@ AutoStartStop uses the following open-source libraries and frameworks:
 |---------|---------|-------------|---------|
 | [Velocity API](https://github.com/PaperMC/Velocity) | 3.4.0 | Velocity proxy framework API | GPL-3.0 |
 | [BoostedYAML](https://github.com/dejvokep/boosted-yaml) | 1.3.7 <!-- renovate: datasource=maven depName=dev.dejvokep:boosted-yaml --> | Configuration management library | Apache-2.0 |
-| [AMP API](https://github.com/p0t4t0sandwich/ampapi/blob/main/readmes/Java.md) | 2620.4.0 <!-- renovate: datasource=maven depName=dev.neuralnexus:ampapi --> | AMP API library | MIT |
+| [AMP API](https://github.com/beyenilmez/ampapi-java) | 2.0.0 <!-- renovate: datasource=maven depName=com.bedirhanyenilmez:ampapi --> | AMP API library | MIT |
 | [Result4j](https://github.com/sviperll/result4j) | 1.2.0 <!-- renovate: datasource=maven depName=com.github.sviperll:result4j --> | Result type implementation for Java | Apache-2.0 |
 | [Cron Utils](https://github.com/jmrozanec/cron-utils) | 9.2.1 <!-- renovate: datasource=maven depName=com.cronutils:cron-utils --> | Cron expression parsing and scheduling | Apache-2.0 |
-| [Gson](https://github.com/google/gson) | 2.14.0 <!-- renovate: datasource=maven depName=com.google.code.gson:gson --> | JSON parsing library | Apache-2.0 |
+| [Gson](https://github.com/google/gson) | 2.15.0 <!-- renovate: datasource=maven depName=com.google.code.gson:gson --> | JSON parsing library | Apache-2.0 |
 | [bStats](https://github.com/Bastian/bStats) | 3.2.1 <!-- renovate: datasource=maven depName=org.bstats:bstats-velocity --> | Metrics library | MIT |
 
 ## Testing Libraries
