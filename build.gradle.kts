@@ -67,7 +67,7 @@ dependencies {
 
 spotless {
     java {
-        googleJavaFormat()
+        googleJavaFormat(libs.versions.googleJavaFormat.get())
         formatAnnotations()
     }
 }

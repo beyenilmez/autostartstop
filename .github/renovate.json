@@ -1,5 +1,6 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "prHourlyLimit": 0,
     "extends": [
       "config:recommended",
       "helpers:pinGitHubActionDigests",
@@ -26,6 +27,15 @@
       }
     ],
     "customManagers": [
+      {
+        "customType": "regex",
+        "managerFilePatterns": [
+          "gradle/libs.versions.toml"
+        ],
+        "matchStrings": [
+          "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[A-Za-z][A-Za-z0-9]*\\s*[=:]\\s*[\"'](?<currentValue>[^\"']+)[\"']"
+        ]
+      },
       {
         "description": "Keep version table in docs/src/credits.md in sync with Gradle deps",
         "customType": "regex",
