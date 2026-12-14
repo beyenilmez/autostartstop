@@ -4,6 +4,12 @@
     ".": {
       "release-type": "simple",
       "version-file": "VERSION",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "build.gradle.kts"
+        }
+      ],
       "versioning": "prerelease",
       "prerelease": false,
       "include-component-in-tag": false,

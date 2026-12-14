@@ -6,7 +6,11 @@ plugins {
 }
 
 group = "com.autostartstop"
-version = file("VERSION").readText().trim()
+// Update checkers in 1.1.0-beta and earlier parse this literal assignment from the main branch.
+version = "1.1.0-beta" // x-release-please-version
+check(version.toString() == file("VERSION").readText().trim()) {
+    "build.gradle.kts version must match VERSION"
+}
 
 repositories {
     mavenCentral()
