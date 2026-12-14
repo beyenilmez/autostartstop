@@ -26,7 +26,9 @@ You can either grant all permissions or configure specific permissions. For bett
 
 ### Required permissions
 
-The user needs permissions to manage the instances you want to control:
+The user needs both instance management permissions in ADS and application permissions inside each instance you want to control.
+
+In your **base ADS instance**, grant:
 
 1. **All Instances** → **Local Instances** → **[Your ADS Instance]** → **Manage**
     - The "Local Instances" section name may vary depending on your setup
@@ -34,6 +36,15 @@ The user needs permissions to manage the instances you want to control:
 
 2. **All Instances** → **Local Instances** → **[Target Instance]** → **Start, Stop, and Manage permissions**
     - Replace `[Target Instance]` with the specific instance you want AutoStartStop to manage
+
+Then open **each target instance** and grant the same user the following permissions under **AMPCore** → **App Management**:
+
+- **Start Application**
+- **Stop Application**
+- **Restart Application**
+- **Send Console Input**
+
+These application permissions must be configured inside the instance you want managed, in addition to the instance management permissions in ADS.
 
 ### Setting permissions
 
