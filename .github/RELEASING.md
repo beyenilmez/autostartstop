@@ -9,3 +9,10 @@ If packaging fails, the release stays a draft. Fix the failure and rerun the fai
 
 Repository setup: add a fine-grained PAT as the `RELEASE_PLEASE_TOKEN` secret with
 contents, issues, and pull request write access for this repository.
+
+## Renovate setup
+
+Add a fine-grained PAT scoped to this repository as the `RENOVATE_TOKEN` secret:
+
+- **Read and write:** Commit statuses, Contents, Issues, Pull requests, Workflows.
+- **Read-only:** Dependabot alerts.
