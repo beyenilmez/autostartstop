@@ -95,10 +95,9 @@ public class StopOnProxyShutdownTemplate implements Template {
 
           // Wait for all actions to complete with timeout before proxy shuts down
           CompletableFuture<Void> result =
-              allStopped.thenAccept(
-                  v ->
-                      logger.debug(
-                          "StopOnProxyShutdownTemplate: all {} server(s) stopped", servers.size()));
+              allStopped.thenAccept(v ->
+                  logger.debug(
+                      "StopOnProxyShutdownTemplate: all {} server(s) stopped", servers.size()));
 
           // Get shutdown timeout from settings
           Duration shutdownTimeout = Duration.ofSeconds(30);

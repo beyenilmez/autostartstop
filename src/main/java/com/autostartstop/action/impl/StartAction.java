@@ -64,25 +64,23 @@ public class StartAction implements Action {
     // causing the start command to not be sent properly.
     return serverManager
         .startServer(resolvedServer)
-        .thenAccept(
-            success -> {
-              if (success) {
-                logger.info("Server '{}' start command sent successfully", resolvedServer);
-                // Begin startup tracking AFTER the start command is sent successfully.
-                // The tracker starts a background monitor that polls isOnline().
-                if (startupTracker != null) {
-                  startupTracker.beginStartup(resolvedServer);
-                }
-              } else {
-                logger.warn("Server '{}' start command failed", resolvedServer);
-              }
-            })
-        .exceptionally(
-            throwable -> {
-              logger.error(
-                  "Server '{}' start threw exception: {}", resolvedServer, throwable.getMessage());
-              return null;
-            });
+        .thenAccept(success -> {
+          if (success) {
+            logger.info("Server '{}' start command sent successfully", resolvedServer);
+            // Begin startup tracking AFTER the start command is sent successfully.
+            // The tracker starts a background monitor that polls isOnline().
+            if (startupTracker != null) {
+              startupTracker.beginStartup(resolvedServer);
+            }
+          } else {
+            logger.warn("Server '{}' start command failed", resolvedServer);
+          }
+        })
+        .exceptionally(throwable -> {
+          logger.error(
+              "Server '{}' start threw exception: {}", resolvedServer, throwable.getMessage());
+          return null;
+        });
   }
 
   public String getServer() {

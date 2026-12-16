@@ -105,11 +105,10 @@ public class CommandManager implements SimpleCommand {
       List<String> suggestions =
           subCommands.keySet().stream()
               .filter(name -> name.startsWith(prefix))
-              .filter(
-                  name -> {
-                    SubCommand subCommand = subCommands.get(name);
-                    return source.hasPermission(subCommand.getPermission());
-                  })
+              .filter(name -> {
+                SubCommand subCommand = subCommands.get(name);
+                return source.hasPermission(subCommand.getPermission());
+              })
               .collect(Collectors.toList());
       return CompletableFuture.completedFuture(suggestions);
     }

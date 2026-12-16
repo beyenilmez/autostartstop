@@ -33,13 +33,12 @@ public class PterodactylServerControlApi implements ServerControlApi {
 
   /** Thread pool for async Pterodactyl API calls. Keeps network I/O off the main thread. */
   private static final ExecutorService executor =
-      Executors.newCachedThreadPool(
-          r -> {
-            Thread t = new Thread(r);
-            t.setName("pterodactyl-api-executor-" + threadCounter.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-          });
+      Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r);
+        t.setName("pterodactyl-api-executor-" + threadCounter.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+      });
 
   /** HTTP client with connection pooling and timeouts. */
   private static final HttpClient httpClient =

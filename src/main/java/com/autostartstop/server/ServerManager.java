@@ -109,15 +109,14 @@ public class ServerManager {
 
       // Link to Velocity's RegisteredServer if it exists
       Optional<RegisteredServer> registeredServer = proxy.getServer(name);
-      registeredServer.ifPresent(
-          rs -> {
-            managedServer.setRegisteredServer(rs);
-            logger.debug(
-                "Server '{}': linked to Velocity RegisteredServer ({}:{})",
-                name,
-                rs.getServerInfo().getAddress().getHostString(),
-                rs.getServerInfo().getAddress().getPort());
-          });
+      registeredServer.ifPresent(rs -> {
+        managedServer.setRegisteredServer(rs);
+        logger.debug(
+            "Server '{}': linked to Velocity RegisteredServer ({}:{})",
+            name,
+            rs.getServerInfo().getAddress().getHostString(),
+            rs.getServerInfo().getAddress().getPort());
+      });
 
       if (registeredServer.isEmpty()) {
         logger.warn(

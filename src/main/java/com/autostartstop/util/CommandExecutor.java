@@ -87,57 +87,55 @@ public class CommandExecutor {
           .onExit()
           .orTimeout(commandTimeout.toSeconds(), TimeUnit.SECONDS)
           .thenCompose(p -> outputFuture.thenApply(v -> p))
-          .thenApply(
-              p -> {
-                long duration = System.currentTimeMillis() - startTime;
-                int exitCode = p.exitValue();
-                if (exitCode == 0) {
-                  logger.debug(
-                      "{}: {} command completed (exit code: 0, duration: {}ms)",
-                      contextName,
-                      operationName,
-                      duration);
-                  return true;
-                } else {
-                  logger.warn(
-                      "{}: {} command failed (exit code: {}, duration: {}ms)",
-                      contextName,
-                      operationName,
-                      exitCode,
-                      duration);
-                  if (!outputBuilder.isEmpty()) {
-                    logger.debug(
-                        "{}: {} command output:\n{}",
-                        contextName,
-                        operationName,
-                        outputBuilder.toString().trim());
-                  }
-                  return false;
-                }
-              })
-          .exceptionally(
-              ex -> {
-                long duration = System.currentTimeMillis() - startTime;
-                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                if (cause instanceof TimeoutException) {
-                  logger.error(
-                      "{}: {} command timed out after {}s ({}ms elapsed)",
-                      contextName,
-                      operationName,
-                      commandTimeout.toSeconds(),
-                      duration);
-                } else {
-                  logger.error(
-                      "{}: {} command threw exception after {}ms: {}",
-                      contextName,
-                      operationName,
-                      duration,
-                      cause.getMessage(),
-                      cause);
-                }
-                process.destroyForcibly();
-                return false;
-              });
+          .thenApply(p -> {
+            long duration = System.currentTimeMillis() - startTime;
+            int exitCode = p.exitValue();
+            if (exitCode == 0) {
+              logger.debug(
+                  "{}: {} command completed (exit code: 0, duration: {}ms)",
+                  contextName,
+                  operationName,
+                  duration);
+              return true;
+            } else {
+              logger.warn(
+                  "{}: {} command failed (exit code: {}, duration: {}ms)",
+                  contextName,
+                  operationName,
+                  exitCode,
+                  duration);
+              if (!outputBuilder.isEmpty()) {
+                logger.debug(
+                    "{}: {} command output:\n{}",
+                    contextName,
+                    operationName,
+                    outputBuilder.toString().trim());
+              }
+              return false;
+            }
+          })
+          .exceptionally(ex -> {
+            long duration = System.currentTimeMillis() - startTime;
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            if (cause instanceof TimeoutException) {
+              logger.error(
+                  "{}: {} command timed out after {}s ({}ms elapsed)",
+                  contextName,
+                  operationName,
+                  commandTimeout.toSeconds(),
+                  duration);
+            } else {
+              logger.error(
+                  "{}: {} command threw exception after {}ms: {}",
+                  contextName,
+                  operationName,
+                  duration,
+                  cause.getMessage(),
+                  cause);
+            }
+            process.destroyForcibly();
+            return false;
+          });
 
     } catch (Exception e) {
       long duration = System.currentTimeMillis() - startTime;

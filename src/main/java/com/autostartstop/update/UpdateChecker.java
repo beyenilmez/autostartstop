@@ -31,13 +31,12 @@ public class UpdateChecker {
 
   private static final AtomicInteger threadCounter = new AtomicInteger(0);
   private static final ExecutorService executor =
-      Executors.newSingleThreadExecutor(
-          r -> {
-            Thread t = new Thread(r);
-            t.setName("autostartstop-update-checker-" + threadCounter.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-          });
+      Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r);
+        t.setName("autostartstop-update-checker-" + threadCounter.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+      });
 
   private final String currentVersion;
 

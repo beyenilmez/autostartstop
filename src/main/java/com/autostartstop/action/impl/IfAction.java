@@ -206,61 +206,54 @@ public class IfAction implements Action {
     String ruleName = (String) context.getVariable("_rule_name", "unknown");
     logger.debug("({}) {}: evaluating primary condition", ruleName, ACTION_NAME);
 
-    return CompletableFuture.runAsync(
-        () -> {
-          try {
-            if (conditionEvaluator.evaluate(primaryCondition, context)) {
+    return CompletableFuture.runAsync(() -> {
+      try {
+        if (conditionEvaluator.evaluate(primaryCondition, context)) {
+          logger.debug(
+              "({}) {}: primary condition TRUE, executing 'then' actions", ruleName, ACTION_NAME);
+          executeActions(thenActions, context, ruleName);
+          return;
+        }
+
+        logger.debug(
+            "({}) {}: primary condition FALSE, checking else_if branches", ruleName, ACTION_NAME);
+
+        if (elseIfBranches != null && !elseIfBranches.isEmpty()) {
+          for (int i = 0; i < elseIfBranches.size(); i++) {
+            ElseIfBranch branch = elseIfBranches.get(i);
+            logger.debug("({}) {}: evaluating else_if branch {}", ruleName, ACTION_NAME, i + 1);
+
+            if (conditionEvaluator.evaluate(branch.getCondition(), context)) {
               logger.debug(
-                  "({}) {}: primary condition TRUE, executing 'then' actions",
+                  "({}) {}: else_if branch {} TRUE, executing 'then' actions",
                   ruleName,
-                  ACTION_NAME);
-              executeActions(thenActions, context, ruleName);
+                  ACTION_NAME,
+                  i + 1);
+              executeActions(branch.getThenActions(), context, ruleName);
               return;
             }
-
-            logger.debug(
-                "({}) {}: primary condition FALSE, checking else_if branches",
-                ruleName,
-                ACTION_NAME);
-
-            if (elseIfBranches != null && !elseIfBranches.isEmpty()) {
-              for (int i = 0; i < elseIfBranches.size(); i++) {
-                ElseIfBranch branch = elseIfBranches.get(i);
-                logger.debug("({}) {}: evaluating else_if branch {}", ruleName, ACTION_NAME, i + 1);
-
-                if (conditionEvaluator.evaluate(branch.getCondition(), context)) {
-                  logger.debug(
-                      "({}) {}: else_if branch {} TRUE, executing 'then' actions",
-                      ruleName,
-                      ACTION_NAME,
-                      i + 1);
-                  executeActions(branch.getThenActions(), context, ruleName);
-                  return;
-                }
-              }
-            }
-
-            if (elseActions != null && !elseActions.isEmpty()) {
-              logger.debug(
-                  "({}) {}: no conditions matched, executing 'else' actions",
-                  ruleName,
-                  ACTION_NAME);
-              executeActions(elseActions, context, ruleName);
-            } else {
-              logger.debug(
-                  "({}) {}: no conditions matched and no 'else' actions defined",
-                  ruleName,
-                  ACTION_NAME);
-            }
-
-          } catch (Exception e) {
-            logger.error(
-                "({}) {}: error during conditional execution: {}",
-                ruleName,
-                ACTION_NAME,
-                e.getMessage());
           }
-        });
+        }
+
+        if (elseActions != null && !elseActions.isEmpty()) {
+          logger.debug(
+              "({}) {}: no conditions matched, executing 'else' actions", ruleName, ACTION_NAME);
+          executeActions(elseActions, context, ruleName);
+        } else {
+          logger.debug(
+              "({}) {}: no conditions matched and no 'else' actions defined",
+              ruleName,
+              ACTION_NAME);
+        }
+
+      } catch (Exception e) {
+        logger.error(
+            "({}) {}: error during conditional execution: {}",
+            ruleName,
+            ACTION_NAME,
+            e.getMessage());
+      }
+    });
   }
 
   private void executeActions(

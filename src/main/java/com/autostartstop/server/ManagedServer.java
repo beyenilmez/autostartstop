@@ -111,21 +111,19 @@ public class ManagedServer {
         force ? " [forced]" : "");
     return controlApi
         .start()
-        .thenApply(
-            result -> {
-              if (result) {
-                logger.debug("Server '{}': start command succeeded", name);
-              } else {
-                logger.warn("Server '{}': start command returned failure", name);
-              }
-              return result;
-            })
-        .exceptionally(
-            e -> {
-              logger.error("Server '{}': start command threw exception: {}", name, e.getMessage());
-              logger.debug("Start exception details for server '{}':", name, e);
-              return false;
-            });
+        .thenApply(result -> {
+          if (result) {
+            logger.debug("Server '{}': start command succeeded", name);
+          } else {
+            logger.warn("Server '{}': start command returned failure", name);
+          }
+          return result;
+        })
+        .exceptionally(e -> {
+          logger.error("Server '{}': start command threw exception: {}", name, e.getMessage());
+          logger.debug("Start exception details for server '{}':", name, e);
+          return false;
+        });
   }
 
   /**
@@ -143,21 +141,19 @@ public class ManagedServer {
         "Server '{}': delegating stop to control API (type: {})", name, controlApi.getType());
     return controlApi
         .stop()
-        .thenApply(
-            result -> {
-              if (result) {
-                logger.debug("Server '{}': stop command succeeded", name);
-              } else {
-                logger.warn("Server '{}': stop command returned failure", name);
-              }
-              return result;
-            })
-        .exceptionally(
-            e -> {
-              logger.error("Server '{}': stop command threw exception: {}", name, e.getMessage());
-              logger.debug("Stop exception details for server '{}':", name, e);
-              return false;
-            });
+        .thenApply(result -> {
+          if (result) {
+            logger.debug("Server '{}': stop command succeeded", name);
+          } else {
+            logger.warn("Server '{}': stop command returned failure", name);
+          }
+          return result;
+        })
+        .exceptionally(e -> {
+          logger.error("Server '{}': stop command threw exception: {}", name, e.getMessage());
+          logger.debug("Stop exception details for server '{}':", name, e);
+          return false;
+        });
   }
 
   /**
@@ -176,22 +172,19 @@ public class ManagedServer {
         "Server '{}': delegating restart to control API (type: {})", name, controlApi.getType());
     return controlApi
         .restart()
-        .thenApply(
-            result -> {
-              if (result) {
-                logger.debug("Server '{}': restart command succeeded", name);
-              } else {
-                logger.warn("Server '{}': restart command returned failure", name);
-              }
-              return result;
-            })
-        .exceptionally(
-            e -> {
-              logger.error(
-                  "Server '{}': restart command threw exception: {}", name, e.getMessage());
-              logger.debug("Restart exception details for server '{}':", name, e);
-              return false;
-            });
+        .thenApply(result -> {
+          if (result) {
+            logger.debug("Server '{}': restart command succeeded", name);
+          } else {
+            logger.warn("Server '{}': restart command returned failure", name);
+          }
+          return result;
+        })
+        .exceptionally(e -> {
+          logger.error("Server '{}': restart command threw exception: {}", name, e.getMessage());
+          logger.debug("Restart exception details for server '{}':", name, e);
+          return false;
+        });
   }
 
   /**
@@ -223,21 +216,19 @@ public class ManagedServer {
         command);
     return controlApi
         .sendCommand(command)
-        .thenApply(
-            result -> {
-              if (result) {
-                logger.debug("Server '{}': command sent successfully", name);
-              } else {
-                logger.warn("Server '{}': command send returned failure", name);
-              }
-              return result;
-            })
-        .exceptionally(
-            e -> {
-              logger.error("Server '{}': command send threw exception: {}", name, e.getMessage());
-              logger.debug("Command send exception details for server '{}':", name, e);
-              return false;
-            });
+        .thenApply(result -> {
+          if (result) {
+            logger.debug("Server '{}': command sent successfully", name);
+          } else {
+            logger.warn("Server '{}': command send returned failure", name);
+          }
+          return result;
+        })
+        .exceptionally(e -> {
+          logger.error("Server '{}': command send threw exception: {}", name, e.getMessage());
+          logger.debug("Command send exception details for server '{}':", name, e);
+          return false;
+        });
   }
 
   /**
@@ -301,19 +292,16 @@ public class ManagedServer {
           return controlApi
               .ping()
               .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)
-              .handle(
-                  (online, throwable) -> {
-                    if (throwable != null) {
-                      logger.debug(
-                          "Server '{}' control_api ping failed: {}", name, throwable.getMessage());
-                      return false;
-                    }
-                    logger.debug(
-                        "Server '{}' control_api ping result: {}",
-                        name,
-                        online ? "ONLINE" : "OFFLINE");
-                    return online;
-                  })
+              .handle((online, throwable) -> {
+                if (throwable != null) {
+                  logger.debug(
+                      "Server '{}' control_api ping failed: {}", name, throwable.getMessage());
+                  return false;
+                }
+                logger.debug(
+                    "Server '{}' control_api ping result: {}", name, online ? "ONLINE" : "OFFLINE");
+                return online;
+              })
               .join();
         } catch (Exception e) {
           logger.debug("Server '{}' control_api ping threw exception: {}", name, e.getMessage());
@@ -349,15 +337,14 @@ public class ManagedServer {
     return registeredServer
         .ping()
         .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)
-        .handle(
-            (ping, throwable) -> {
-              if (throwable != null) {
-                logger.debug("Server '{}' velocity ping failed: {}", name, throwable.getMessage());
-                return false;
-              }
-              logger.debug("Server '{}' is online (velocity ping)", name);
-              return true;
-            })
+        .handle((ping, throwable) -> {
+          if (throwable != null) {
+            logger.debug("Server '{}' velocity ping failed: {}", name, throwable.getMessage());
+            return false;
+          }
+          logger.debug("Server '{}' is online (velocity ping)", name);
+          return true;
+        })
         .join();
   }
 

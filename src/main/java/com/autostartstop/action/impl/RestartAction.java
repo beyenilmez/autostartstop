@@ -60,22 +60,18 @@ public class RestartAction implements Action {
 
     return serverManager
         .restartServer(resolvedServer)
-        .thenAccept(
-            success -> {
-              if (success) {
-                logger.info("Server '{}' restart command sent successfully", resolvedServer);
-              } else {
-                logger.warn("Server '{}' restart command failed", resolvedServer);
-              }
-            })
-        .exceptionally(
-            throwable -> {
-              logger.error(
-                  "Server '{}' restart threw exception: {}",
-                  resolvedServer,
-                  throwable.getMessage());
-              return null;
-            });
+        .thenAccept(success -> {
+          if (success) {
+            logger.info("Server '{}' restart command sent successfully", resolvedServer);
+          } else {
+            logger.warn("Server '{}' restart command failed", resolvedServer);
+          }
+        })
+        .exceptionally(throwable -> {
+          logger.error(
+              "Server '{}' restart threw exception: {}", resolvedServer, throwable.getMessage());
+          return null;
+        });
   }
 
   public String getServer() {

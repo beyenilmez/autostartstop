@@ -33,13 +33,12 @@ public class ServerStartupTracker {
 
   /** Dedicated pool for background startup monitors so they can be interrupted on shutdown. */
   private final ExecutorService monitorExecutor =
-      Executors.newCachedThreadPool(
-          r -> {
-            Thread t = new Thread(r);
-            t.setName("autostartstop-startup-monitor-" + threadCounter.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-          });
+      Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r);
+        t.setName("autostartstop-startup-monitor-" + threadCounter.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+      });
 
   private final ServerManager serverManager;
   private final StartupTimeTracker startupTimeTracker;
@@ -74,49 +73,47 @@ public class ServerStartupTracker {
    * online or times out.
    */
   private void startBackgroundMonitor(String serverName) {
-    monitorExecutor.execute(
-        () -> {
-          long startTime = System.currentTimeMillis();
-          logger.debug("ServerStartupTracker: background monitor started for '{}'", serverName);
+    monitorExecutor.execute(() -> {
+      long startTime = System.currentTimeMillis();
+      logger.debug("ServerStartupTracker: background monitor started for '{}'", serverName);
 
-          while (true) {
-            // Check if tracking was already completed
-            ServerStartupContext context = activeStartups.get(serverName);
-            if (context == null || context.isCompleted()) {
-              logger.debug(
-                  "ServerStartupTracker: monitor exiting for '{}' - tracking completed",
-                  serverName);
-              return;
-            }
+      while (true) {
+        // Check if tracking was already completed
+        ServerStartupContext context = activeStartups.get(serverName);
+        if (context == null || context.isCompleted()) {
+          logger.debug(
+              "ServerStartupTracker: monitor exiting for '{}' - tracking completed", serverName);
+          return;
+        }
 
-            // Check timeout
-            if (System.currentTimeMillis() - startTime > MONITOR_TIMEOUT_MS) {
-              logger.warn(
-                  "ServerStartupTracker: monitor timeout for '{}' after {}ms",
-                  serverName,
-                  MONITOR_TIMEOUT_MS);
-              completeStartup(serverName, false);
-              return;
-            }
+        // Check timeout
+        if (System.currentTimeMillis() - startTime > MONITOR_TIMEOUT_MS) {
+          logger.warn(
+              "ServerStartupTracker: monitor timeout for '{}' after {}ms",
+              serverName,
+              MONITOR_TIMEOUT_MS);
+          completeStartup(serverName, false);
+          return;
+        }
 
-            // Check if server is now online
-            ManagedServer server = serverManager.getServer(serverName);
-            if (server != null && server.isOnline()) {
-              logger.debug("ServerStartupTracker: monitor detected '{}' is online", serverName);
-              completeStartup(serverName, true);
-              return;
-            }
+        // Check if server is now online
+        ManagedServer server = serverManager.getServer(serverName);
+        if (server != null && server.isOnline()) {
+          logger.debug("ServerStartupTracker: monitor detected '{}' is online", serverName);
+          completeStartup(serverName, true);
+          return;
+        }
 
-            // Wait before next poll
-            try {
-              TimeUnit.MILLISECONDS.sleep(MONITOR_POLL_INTERVAL_MS);
-            } catch (InterruptedException e) {
-              Thread.currentThread().interrupt();
-              logger.debug("ServerStartupTracker: monitor interrupted for '{}'", serverName);
-              return;
-            }
-          }
-        });
+        // Wait before next poll
+        try {
+          TimeUnit.MILLISECONDS.sleep(MONITOR_POLL_INTERVAL_MS);
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          logger.debug("ServerStartupTracker: monitor interrupted for '{}'", serverName);
+          return;
+        }
+      }
+    });
   }
 
   /**

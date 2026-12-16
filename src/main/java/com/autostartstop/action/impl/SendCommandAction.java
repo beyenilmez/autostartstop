@@ -69,33 +69,31 @@ public class SendCommandAction implements Action {
 
     serverManager
         .sendCommand(resolvedServer, resolvedCommand)
-        .thenAccept(
-            success -> {
-              if (success) {
-                logger.info(
-                    "({}) {}: Command sent to server '{}' successfully",
-                    ruleName,
-                    ACTION_NAME,
-                    resolvedServer);
-              } else {
-                logger.warn(
-                    "({}) {}: Failed to send command to server '{}'",
-                    ruleName,
-                    ACTION_NAME,
-                    resolvedServer);
-              }
-            })
-        .exceptionally(
-            throwable -> {
-              logger.error(
-                  "({}) {}: Exception while sending command to server '{}': {}",
-                  ruleName,
-                  ACTION_NAME,
-                  resolvedServer,
-                  throwable.getMessage(),
-                  throwable);
-              return null;
-            });
+        .thenAccept(success -> {
+          if (success) {
+            logger.info(
+                "({}) {}: Command sent to server '{}' successfully",
+                ruleName,
+                ACTION_NAME,
+                resolvedServer);
+          } else {
+            logger.warn(
+                "({}) {}: Failed to send command to server '{}'",
+                ruleName,
+                ACTION_NAME,
+                resolvedServer);
+          }
+        })
+        .exceptionally(throwable -> {
+          logger.error(
+              "({}) {}: Exception while sending command to server '{}': {}",
+              ruleName,
+              ACTION_NAME,
+              resolvedServer,
+              throwable.getMessage(),
+              throwable);
+          return null;
+        });
 
     return CompletableFuture.completedFuture(null);
   }

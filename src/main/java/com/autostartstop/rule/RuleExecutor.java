@@ -27,12 +27,11 @@ public class RuleExecutor {
 
     // Use a cached thread pool for parallel execution
     this.executorService =
-        Executors.newCachedThreadPool(
-            r -> {
-              Thread thread = new Thread(r, "AutoStartStop-Executor-" + System.currentTimeMillis());
-              thread.setDaemon(true);
-              return thread;
-            });
+        Executors.newCachedThreadPool(r -> {
+          Thread thread = new Thread(r, "AutoStartStop-Executor-" + System.currentTimeMillis());
+          thread.setDaemon(true);
+          return thread;
+        });
     logger.debug("RuleExecutor initialized with cached thread pool");
   }
 

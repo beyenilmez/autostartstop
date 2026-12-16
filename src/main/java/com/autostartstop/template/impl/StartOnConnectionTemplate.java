@@ -249,11 +249,10 @@ public class StartOnConnectionTemplate implements Template {
         context
             .proxy()
             .getPlayer(entry.getKey())
-            .ifPresent(
-                player -> {
-                  player.hideBossBar(entry.getValue());
-                  player.clearTitle();
-                });
+            .ifPresent(player -> {
+              player.hideBossBar(entry.getValue());
+              player.clearTitle();
+            });
       } catch (Exception e) {
         logger.debug("Error cleaning up bossbar: {}", e.getMessage());
       }
@@ -344,22 +343,21 @@ public class StartOnConnectionTemplate implements Template {
 
     return startServer(targetServerName, ctx)
         .thenCompose(v -> waitForServerOnline(targetServerName, Duration.ofSeconds(30)))
-        .thenAccept(
-            online -> {
-              if (online) {
-                logger.debug(
-                    "StartOnConnectionTemplate: server '{}' is now online, allowing connection",
-                    targetServerName);
-                allowConnection(targetServerName, ctx);
-              } else {
-                logger.warn(
-                    "StartOnConnectionTemplate: timeout waiting for server '{}' in HOLD mode",
-                    targetServerName);
-                // Disconnect with a message since we couldn't connect in time
-                String message = context.variableResolver().resolve(disconnectMessage, ctx);
-                player.disconnect(MiniMessageUtil.parse(message));
-              }
-            });
+        .thenAccept(online -> {
+          if (online) {
+            logger.debug(
+                "StartOnConnectionTemplate: server '{}' is now online, allowing connection",
+                targetServerName);
+            allowConnection(targetServerName, ctx);
+          } else {
+            logger.warn(
+                "StartOnConnectionTemplate: timeout waiting for server '{}' in HOLD mode",
+                targetServerName);
+            // Disconnect with a message since we couldn't connect in time
+            String message = context.variableResolver().resolve(disconnectMessage, ctx);
+            player.disconnect(MiniMessageUtil.parse(message));
+          }
+        });
   }
 
   /** Mode WAITING_SERVER: Complex flow with waiting server support. */
@@ -373,83 +371,78 @@ public class StartOnConnectionTemplate implements Template {
 
     // Step 1: Check if waiting server is online
     return ensureWaitingServerOnline(waitingServerName, ctx)
-        .thenCompose(
-            waitingServerOnline -> {
-              if (!waitingServerOnline) {
-                // Waiting server failed to start, disconnect player
-                logger.warn(
-                    "StartOnConnectionTemplate: waiting server '{}' failed to start",
-                    waitingServerName);
-                String message = context.variableResolver().resolve(disconnectMessage, ctx);
-                player.disconnect(MiniMessageUtil.parse(message));
-                return CompletableFuture.completedFuture(null);
-              }
+        .thenCompose(waitingServerOnline -> {
+          if (!waitingServerOnline) {
+            // Waiting server failed to start, disconnect player
+            logger.warn(
+                "StartOnConnectionTemplate: waiting server '{}' failed to start",
+                waitingServerName);
+            String message = context.variableResolver().resolve(disconnectMessage, ctx);
+            player.disconnect(MiniMessageUtil.parse(message));
+            return CompletableFuture.completedFuture(null);
+          }
 
-              // Step 2: Connect player to waiting server
-              return connectPlayerToServer(
-                      player, waitingServerName, ctx, waitingServerConfig.getConnectErrorMessage())
-                  .thenCompose(
-                      connected -> {
-                        if (!connected) {
-                          logger.warn(
-                              "StartOnConnectionTemplate: failed to connect player to waiting server");
-                          return CompletableFuture.completedFuture(null);
-                        }
+          // Step 2: Connect player to waiting server
+          return connectPlayerToServer(
+                  player, waitingServerName, ctx, waitingServerConfig.getConnectErrorMessage())
+              .thenCompose(connected -> {
+                if (!connected) {
+                  logger.warn(
+                      "StartOnConnectionTemplate: failed to connect player to waiting server");
+                  return CompletableFuture.completedFuture(null);
+                }
 
-                        // Step 3: Start the target server
-                        startServer(targetServerName, ctx);
+                // Step 3: Start the target server
+                startServer(targetServerName, ctx);
 
-                        // Step 4: Send initial message if configured
-                        sendInitialMessage(player, ctx);
+                // Step 4: Send initial message if configured
+                sendInitialMessage(player, ctx);
 
-                        // Step 5: Show initial title if configured
-                        updateTitle(player, ctx);
+                // Step 5: Show initial title if configured
+                updateTitle(player, ctx);
 
-                        // Step 6: Wait for target server while updating UI
-                        return waitForServerWithUI(player, targetServerName, ctx)
-                            .thenCompose(
-                                online -> {
-                                  if (online) {
-                                    // Step 7: Wait a moment for server to fully initialize
-                                    logger.debug(
-                                        "StartOnConnectionTemplate: server online, waiting {}ms for full initialization",
-                                        POST_ONLINE_DELAY_MS);
-                                    return CompletableFuture.runAsync(
-                                            () -> {
-                                              try {
-                                                TimeUnit.MILLISECONDS.sleep(POST_ONLINE_DELAY_MS);
-                                              } catch (InterruptedException e) {
-                                                Thread.currentThread().interrupt();
-                                              }
-                                            })
-                                        .thenCompose(
-                                            v -> {
-                                              // Step 8: Cleanup UI
-                                              cleanupUI(player);
-
-                                              // Step 9: Connect to target server
-                                              logger.debug(
-                                                  "StartOnConnectionTemplate: connecting player to target server");
-                                              return connectPlayerToServer(
-                                                      player,
-                                                      targetServerName,
-                                                      ctx,
-                                                      waitingServerConfig.getConnectErrorMessage())
-                                                  .thenApply(success -> null);
-                                            });
-                                  } else {
-                                    // Cleanup UI on timeout too
-                                    cleanupUI(player);
-                                    logger.warn(
-                                        "StartOnConnectionTemplate: timeout waiting for target server");
-                                    player.sendMessage(
-                                        MiniMessageUtil.parse(
-                                            "<red>Server startup timed out. Please try again.</red>"));
-                                    return CompletableFuture.completedFuture(null);
+                // Step 6: Wait for target server while updating UI
+                return waitForServerWithUI(player, targetServerName, ctx)
+                    .thenCompose(online -> {
+                      if (online) {
+                        // Step 7: Wait a moment for server to fully initialize
+                        logger.debug(
+                            "StartOnConnectionTemplate: server online, waiting {}ms for full initialization",
+                            POST_ONLINE_DELAY_MS);
+                        return CompletableFuture.runAsync(
+                                () -> {
+                                  try {
+                                    TimeUnit.MILLISECONDS.sleep(POST_ONLINE_DELAY_MS);
+                                  } catch (InterruptedException e) {
+                                    Thread.currentThread().interrupt();
                                   }
-                                });
-                      });
-            });
+                                })
+                            .thenCompose(v -> {
+                              // Step 8: Cleanup UI
+                              cleanupUI(player);
+
+                              // Step 9: Connect to target server
+                              logger.debug(
+                                  "StartOnConnectionTemplate: connecting player to target server");
+                              return connectPlayerToServer(
+                                      player,
+                                      targetServerName,
+                                      ctx,
+                                      waitingServerConfig.getConnectErrorMessage())
+                                  .thenApply(success -> null);
+                            });
+                      } else {
+                        // Cleanup UI on timeout too
+                        cleanupUI(player);
+                        logger.warn("StartOnConnectionTemplate: timeout waiting for target server");
+                        player.sendMessage(
+                            MiniMessageUtil.parse(
+                                "<red>Server startup timed out. Please try again.</red>"));
+                        return CompletableFuture.completedFuture(null);
+                      }
+                    });
+              });
+        });
   }
 
   /** Ensures the waiting server is online, starting it if necessary. */
@@ -487,82 +480,80 @@ public class StartOnConnectionTemplate implements Template {
 
   /** Waits for a server to come online with a timeout. */
   private CompletableFuture<Boolean> waitForServerOnline(String serverName, Duration timeout) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          long startTime = System.currentTimeMillis();
-          long timeoutMs = timeout.toMillis();
-          long lastIterationTime = startTime;
+    return CompletableFuture.supplyAsync(() -> {
+      long startTime = System.currentTimeMillis();
+      long timeoutMs = timeout.toMillis();
+      long lastIterationTime = startTime;
 
-          while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (context.serverManager().isServerOnline(serverName)) {
-              return true;
-            }
+      while (System.currentTimeMillis() - startTime < timeoutMs) {
+        if (context.serverManager().isServerOnline(serverName)) {
+          return true;
+        }
 
-            // Calculate how long the iteration took
-            long currentTime = System.currentTimeMillis();
-            long iterationDuration = currentTime - lastIterationTime;
-            lastIterationTime = currentTime;
+        // Calculate how long the iteration took
+        long currentTime = System.currentTimeMillis();
+        long iterationDuration = currentTime - lastIterationTime;
+        lastIterationTime = currentTime;
 
-            // Only sleep if iteration was faster than poll interval
-            long sleepTime = POLL_INTERVAL_MS - iterationDuration;
-            if (sleepTime > 0) {
-              try {
-                TimeUnit.MILLISECONDS.sleep(sleepTime);
-                lastIterationTime = System.currentTimeMillis();
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-              }
-            }
+        // Only sleep if iteration was faster than poll interval
+        long sleepTime = POLL_INTERVAL_MS - iterationDuration;
+        if (sleepTime > 0) {
+          try {
+            TimeUnit.MILLISECONDS.sleep(sleepTime);
+            lastIterationTime = System.currentTimeMillis();
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
           }
-          return false;
-        });
+        }
+      }
+      return false;
+    });
   }
 
   /** Waits for the target server while updating UI elements. */
   private CompletableFuture<Boolean> waitForServerWithUI(
       Player player, String targetServerName, ExecutionContext ctx) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          long startTime = System.currentTimeMillis();
-          long lastIterationTime = startTime;
+    return CompletableFuture.supplyAsync(() -> {
+      long startTime = System.currentTimeMillis();
+      long lastIterationTime = startTime;
 
-          while (System.currentTimeMillis() - startTime < MAX_WAIT_MS) {
-            // Check if player is still online
-            if (!player.isActive()) {
-              logger.debug("StartOnConnectionTemplate: player disconnected, stopping wait loop");
-              return false;
-            }
-
-            // Check if server is online
-            if (context.serverManager().isServerOnline(targetServerName)) {
-              return true;
-            }
-
-            // Update UI elements
-            updateTitle(player, ctx);
-            updateBossbar(player, ctx);
-            updateActionBar(player, ctx);
-
-            // Calculate how long the iteration took
-            long currentTime = System.currentTimeMillis();
-            long iterationDuration = currentTime - lastIterationTime;
-            lastIterationTime = currentTime;
-
-            // Only sleep if iteration was faster than poll interval
-            long sleepTime = POLL_INTERVAL_MS - iterationDuration;
-            if (sleepTime > 0) {
-              try {
-                TimeUnit.MILLISECONDS.sleep(sleepTime);
-                lastIterationTime = System.currentTimeMillis();
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-              }
-            }
-          }
+      while (System.currentTimeMillis() - startTime < MAX_WAIT_MS) {
+        // Check if player is still online
+        if (!player.isActive()) {
+          logger.debug("StartOnConnectionTemplate: player disconnected, stopping wait loop");
           return false;
-        });
+        }
+
+        // Check if server is online
+        if (context.serverManager().isServerOnline(targetServerName)) {
+          return true;
+        }
+
+        // Update UI elements
+        updateTitle(player, ctx);
+        updateBossbar(player, ctx);
+        updateActionBar(player, ctx);
+
+        // Calculate how long the iteration took
+        long currentTime = System.currentTimeMillis();
+        long iterationDuration = currentTime - lastIterationTime;
+        lastIterationTime = currentTime;
+
+        // Only sleep if iteration was faster than poll interval
+        long sleepTime = POLL_INTERVAL_MS - iterationDuration;
+        if (sleepTime > 0) {
+          try {
+            TimeUnit.MILLISECONDS.sleep(sleepTime);
+            lastIterationTime = System.currentTimeMillis();
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+          }
+        }
+      }
+      return false;
+    });
   }
 
   /** Sends the initial message when player enters waiting server. */
@@ -714,49 +705,45 @@ public class StartOnConnectionTemplate implements Template {
     // Log current player server for debugging
     player
         .getCurrentServer()
-        .ifPresent(
-            currentServer ->
-                logger.debug(
-                    "StartOnConnectionTemplate: player '{}' is currently on '{}', connecting to '{}'",
-                    player.getUsername(),
-                    currentServer.getServerInfo().getName(),
-                    serverName));
+        .ifPresent(currentServer ->
+            logger.debug(
+                "StartOnConnectionTemplate: player '{}' is currently on '{}', connecting to '{}'",
+                player.getUsername(),
+                currentServer.getServerInfo().getName(),
+                serverName));
 
     return player
         .createConnectionRequest(server)
         .connect()
-        .thenApply(
-            result -> {
-              if (result.isSuccessful()) {
-                logger.debug(
-                    "StartOnConnectionTemplate: connected player '{}' to '{}'",
-                    player.getUsername(),
-                    serverName);
-                return true;
-              } else {
-                String reasonText =
-                    result.getReasonComponent().map(MiniMessageUtil::toPlainText).orElse("");
-                logger.warn(
-                    "StartOnConnectionTemplate: failed to connect player '{}' to '{}' - status: {}, reason: {}",
-                    player.getUsername(),
-                    serverName,
-                    result.getStatus(),
-                    reasonText);
-                sendConnectErrorMessage(player, serverName, reasonText, ctx, errorMessageTemplate);
-                return false;
-              }
-            })
-        .exceptionally(
-            e -> {
-              logger.error(
-                  "StartOnConnectionTemplate: error connecting player '{}' to '{}': {}",
-                  player.getUsername(),
-                  serverName,
-                  e.getMessage());
-              sendConnectErrorMessage(
-                  player, serverName, e.getMessage(), ctx, errorMessageTemplate);
-              return false;
-            });
+        .thenApply(result -> {
+          if (result.isSuccessful()) {
+            logger.debug(
+                "StartOnConnectionTemplate: connected player '{}' to '{}'",
+                player.getUsername(),
+                serverName);
+            return true;
+          } else {
+            String reasonText =
+                result.getReasonComponent().map(MiniMessageUtil::toPlainText).orElse("");
+            logger.warn(
+                "StartOnConnectionTemplate: failed to connect player '{}' to '{}' - status: {}, reason: {}",
+                player.getUsername(),
+                serverName,
+                result.getStatus(),
+                reasonText);
+            sendConnectErrorMessage(player, serverName, reasonText, ctx, errorMessageTemplate);
+            return false;
+          }
+        })
+        .exceptionally(e -> {
+          logger.error(
+              "StartOnConnectionTemplate: error connecting player '{}' to '{}': {}",
+              player.getUsername(),
+              serverName,
+              e.getMessage());
+          sendConnectErrorMessage(player, serverName, e.getMessage(), ctx, errorMessageTemplate);
+          return false;
+        });
   }
 
   private void sendConnectErrorMessage(

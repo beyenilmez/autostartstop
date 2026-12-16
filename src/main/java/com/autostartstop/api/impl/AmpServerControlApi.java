@@ -38,13 +38,12 @@ public class AmpServerControlApi implements ServerControlApi {
    * thread or Velocity console.
    */
   private static final ExecutorService executor =
-      Executors.newCachedThreadPool(
-          r -> {
-            Thread t = new Thread(r);
-            t.setName("amp-api-executor-" + threadCounter.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-          });
+      Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r);
+        t.setName("amp-api-executor-" + threadCounter.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+      });
 
   /** Start settings. */
   public enum StartSetting {
@@ -313,9 +312,8 @@ public class AmpServerControlApi implements ServerControlApi {
       logger.debug("Server '{}': fetching available instances from ADS...", serverName);
       var instancesResult = adsApi.ADSModule.GetInstances(false);
       if (instancesResult.isError()) {
-        instancesResult.peekError(
-            err ->
-                logger.error("Server '{}': failed to get instances from ADS: {}", serverName, err));
+        instancesResult.peekError(err ->
+            logger.error("Server '{}': failed to get instances from ADS: {}", serverName, err));
         throw new RuntimeException("Failed to get instances from ADS");
       }
       List<IADSInstance> targets = instancesResult.discardError().orElse(List.of());
@@ -445,13 +443,12 @@ public class AmpServerControlApi implements ServerControlApi {
             // Call the Start method
             var result = instanceApi.Core.Start();
             if (result.isError()) {
-              result.peekError(
-                  err ->
-                      logger.error(
-                          "Failed to start server '{}' (instance: {}) via AMP ADS: {}",
-                          serverName,
-                          instanceId,
-                          err));
+              result.peekError(err ->
+                  logger.error(
+                      "Failed to start server '{}' (instance: {}) via AMP ADS: {}",
+                      serverName,
+                      instanceId,
+                      err));
               return false;
             }
 
@@ -495,13 +492,12 @@ public class AmpServerControlApi implements ServerControlApi {
               ensureInstanceAuthenticated();
               var result = instanceApi.Core.Stop();
               if (result.isError()) {
-                result.peekError(
-                    err ->
-                        logger.error(
-                            "Failed to stop server '{}' (instance: {}) via AMP ADS: {}",
-                            serverName,
-                            instanceId,
-                            err));
+                result.peekError(err ->
+                    logger.error(
+                        "Failed to stop server '{}' (instance: {}) via AMP ADS: {}",
+                        serverName,
+                        instanceId,
+                        err));
                 return false;
               }
               logger.debug("AMP: server '{}' stop command succeeded", serverName);
@@ -551,13 +547,12 @@ public class AmpServerControlApi implements ServerControlApi {
             // Check if server is actually running before deciding to restart or start
             var statusResult = instanceApi.Core.GetStatus();
             if (statusResult.isError()) {
-              statusResult.peekError(
-                  err ->
-                      logger.warn(
-                          "Failed to get status for server '{}' (instance: {}): {}, attempting restart anyway",
-                          serverName,
-                          instanceId,
-                          err));
+              statusResult.peekError(err ->
+                  logger.warn(
+                      "Failed to get status for server '{}' (instance: {}): {}, attempting restart anyway",
+                      serverName,
+                      instanceId,
+                      err));
             } else {
               var status = statusResult.discardError().orElse(null);
               if (status != null) {
@@ -572,13 +567,12 @@ public class AmpServerControlApi implements ServerControlApi {
                       state);
                   var startResult = instanceApi.Core.Start();
                   if (startResult.isError()) {
-                    startResult.peekError(
-                        err ->
-                            logger.error(
-                                "Failed to start server '{}' (instance: {}) via AMP ADS: {}",
-                                serverName,
-                                instanceId,
-                                err));
+                    startResult.peekError(err ->
+                        logger.error(
+                            "Failed to start server '{}' (instance: {}) via AMP ADS: {}",
+                            serverName,
+                            instanceId,
+                            err));
                     return false;
                   }
                   logger.debug(
@@ -591,13 +585,12 @@ public class AmpServerControlApi implements ServerControlApi {
             // Server is running, call the Restart method
             var result = instanceApi.Core.Restart();
             if (result.isError()) {
-              result.peekError(
-                  err ->
-                      logger.error(
-                          "Failed to restart server '{}' (instance: {}) via AMP ADS: {}",
-                          serverName,
-                          instanceId,
-                          err));
+              result.peekError(err ->
+                  logger.error(
+                      "Failed to restart server '{}' (instance: {}) via AMP ADS: {}",
+                      serverName,
+                      instanceId,
+                      err));
               return false;
             }
 
@@ -863,13 +856,12 @@ public class AmpServerControlApi implements ServerControlApi {
             // Send console message
             var result = instanceApi.Core.SendConsoleMessage(command);
             if (result.isError()) {
-              result.peekError(
-                  err ->
-                      logger.error(
-                          "Failed to send command to server '{}' (instance: {}) via AMP ADS: {}",
-                          serverName,
-                          instanceId,
-                          err));
+              result.peekError(err ->
+                  logger.error(
+                      "Failed to send command to server '{}' (instance: {}) via AMP ADS: {}",
+                      serverName,
+                      instanceId,
+                      err));
               return false;
             }
 

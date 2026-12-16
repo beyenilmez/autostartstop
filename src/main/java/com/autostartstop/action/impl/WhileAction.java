@@ -154,137 +154,132 @@ public class WhileAction implements Action {
     final Duration finalTimeout = timeout;
     final Duration finalUpdateInterval = updateInterval;
 
-    return CompletableFuture.runAsync(
-        () -> {
-          long startTime = System.currentTimeMillis();
-          long timeoutMs =
-              finalTimeout != null && finalTimeout.toMillis() > 0
-                  ? finalTimeout.toMillis()
-                  : Long.MAX_VALUE;
-          int iterations = 0;
-          boolean timedOut = false;
+    return CompletableFuture.runAsync(() -> {
+      long startTime = System.currentTimeMillis();
+      long timeoutMs =
+          finalTimeout != null && finalTimeout.toMillis() > 0
+              ? finalTimeout.toMillis()
+              : Long.MAX_VALUE;
+      int iterations = 0;
+      boolean timedOut = false;
 
-          try {
-            while (true) {
-              long iterationStartTime = System.currentTimeMillis();
-              long elapsed = iterationStartTime - startTime;
+      try {
+        while (true) {
+          long iterationStartTime = System.currentTimeMillis();
+          long elapsed = iterationStartTime - startTime;
 
-              if (elapsed >= timeoutMs) {
+          if (elapsed >= timeoutMs) {
+            logger.debug(
+                "({}) {}: timeout reached after {} iterations ({}ms)",
+                ruleName,
+                ACTION_NAME,
+                iterations,
+                elapsed);
+            timedOut = true;
+            break;
+          }
+
+          if (!conditionEvaluator.evaluate(conditionConfig, context)) {
+            logger.debug(
+                "({}) {}: conditions no longer met after {} iterations ({}ms)",
+                ruleName,
+                ACTION_NAME,
+                iterations,
+                elapsed);
+            break;
+          }
+
+          iterations++;
+          logger.debug(
+              "({}) {}: iteration {} ({}ms elapsed)", ruleName, ACTION_NAME, iterations, elapsed);
+
+          if (doActions != null && !doActions.isEmpty()) {
+            for (ActionConfig actionConfig : doActions) {
+              // Calculate remaining time before timeout
+              long remainingMs = timeoutMs - (System.currentTimeMillis() - startTime);
+              if (remainingMs <= 0) {
                 logger.debug(
-                    "({}) {}: timeout reached after {} iterations ({}ms)",
+                    "({}) {}: timeout reached during action execution after {} iterations",
                     ruleName,
                     ACTION_NAME,
-                    iterations,
-                    elapsed);
+                    iterations);
                 timedOut = true;
                 break;
               }
 
-              if (!conditionEvaluator.evaluate(conditionConfig, context)) {
-                logger.debug(
-                    "({}) {}: conditions no longer met after {} iterations ({}ms)",
-                    ruleName,
-                    ACTION_NAME,
-                    iterations,
-                    elapsed);
-                break;
-              }
-
-              iterations++;
-              logger.debug(
-                  "({}) {}: iteration {} ({}ms elapsed)",
-                  ruleName,
-                  ACTION_NAME,
-                  iterations,
-                  elapsed);
-
-              if (doActions != null && !doActions.isEmpty()) {
-                for (ActionConfig actionConfig : doActions) {
-                  // Calculate remaining time before timeout
-                  long remainingMs = timeoutMs - (System.currentTimeMillis() - startTime);
-                  if (remainingMs <= 0) {
-                    logger.debug(
-                        "({}) {}: timeout reached during action execution after {} iterations",
-                        ruleName,
-                        ACTION_NAME,
-                        iterations);
-                    timedOut = true;
-                    break;
+              Action action = actionRegistry.create(actionConfig);
+              if (action != null) {
+                try {
+                  if (actionConfig.isWaitForCompletion()) {
+                    // Use get with remaining timeout to enforce the while timeout on actions
+                    action.execute(context).get(remainingMs, TimeUnit.MILLISECONDS);
+                  } else {
+                    action.execute(context);
                   }
-
-                  Action action = actionRegistry.create(actionConfig);
-                  if (action != null) {
-                    try {
-                      if (actionConfig.isWaitForCompletion()) {
-                        // Use get with remaining timeout to enforce the while timeout on actions
-                        action.execute(context).get(remainingMs, TimeUnit.MILLISECONDS);
-                      } else {
-                        action.execute(context);
-                      }
-                    } catch (TimeoutException e) {
-                      logger.debug(
-                          "({}) {}: timeout reached while waiting for action '{}' after {} iterations",
-                          ruleName,
-                          ACTION_NAME,
-                          actionConfig.getType(),
-                          iterations);
-                      timedOut = true;
-                      break;
-                    } catch (Exception e) {
-                      logger.error(
-                          "({}) {}: error in nested action '{}': {}",
-                          ruleName,
-                          ACTION_NAME,
-                          actionConfig.getType(),
-                          e.getMessage());
-                    }
-                  }
-                }
-
-                // Break outer loop if timeout was reached during action execution
-                if (timedOut) {
-                  break;
-                }
-              }
-
-              // Calculate how long this iteration took and wait only the remaining time to meet
-              // update interval
-              long iterationDuration = System.currentTimeMillis() - iterationStartTime;
-              long remainingIntervalTime = finalUpdateInterval.toMillis() - iterationDuration;
-
-              if (remainingIntervalTime > 0) {
-                // Check timeout before waiting
-                long remainingTimeout = timeoutMs - (System.currentTimeMillis() - startTime);
-                if (remainingTimeout <= 0) {
+                } catch (TimeoutException e) {
                   logger.debug(
-                      "({}) {}: timeout reached before wait after {} iterations",
+                      "({}) {}: timeout reached while waiting for action '{}' after {} iterations",
                       ruleName,
                       ACTION_NAME,
+                      actionConfig.getType(),
                       iterations);
+                  timedOut = true;
                   break;
-                }
-
-                // Wait for the minimum of remaining interval time and remaining timeout
-                long waitTime = Math.min(remainingIntervalTime, remainingTimeout);
-                try {
-                  Thread.sleep(waitTime);
-                } catch (InterruptedException e) {
-                  Thread.currentThread().interrupt();
-                  break;
+                } catch (Exception e) {
+                  logger.error(
+                      "({}) {}: error in nested action '{}': {}",
+                      ruleName,
+                      ACTION_NAME,
+                      actionConfig.getType(),
+                      e.getMessage());
                 }
               }
             }
-          } catch (Exception e) {
-            logger.error("({}) {}: error during loop: {}", ruleName, ACTION_NAME, e.getMessage());
+
+            // Break outer loop if timeout was reached during action execution
+            if (timedOut) {
+              break;
+            }
           }
 
-          logger.debug(
-              "({}) {}: completed after {} iterations ({}ms)",
-              ruleName,
-              ACTION_NAME,
-              iterations,
-              System.currentTimeMillis() - startTime);
-        });
+          // Calculate how long this iteration took and wait only the remaining time to meet
+          // update interval
+          long iterationDuration = System.currentTimeMillis() - iterationStartTime;
+          long remainingIntervalTime = finalUpdateInterval.toMillis() - iterationDuration;
+
+          if (remainingIntervalTime > 0) {
+            // Check timeout before waiting
+            long remainingTimeout = timeoutMs - (System.currentTimeMillis() - startTime);
+            if (remainingTimeout <= 0) {
+              logger.debug(
+                  "({}) {}: timeout reached before wait after {} iterations",
+                  ruleName,
+                  ACTION_NAME,
+                  iterations);
+              break;
+            }
+
+            // Wait for the minimum of remaining interval time and remaining timeout
+            long waitTime = Math.min(remainingIntervalTime, remainingTimeout);
+            try {
+              Thread.sleep(waitTime);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+              break;
+            }
+          }
+        }
+      } catch (Exception e) {
+        logger.error("({}) {}: error during loop: {}", ruleName, ACTION_NAME, e.getMessage());
+      }
+
+      logger.debug(
+          "({}) {}: completed after {} iterations ({}ms)",
+          ruleName,
+          ACTION_NAME,
+          iterations,
+          System.currentTimeMillis() - startTime);
+    });
   }
 
   public String getTimeoutRaw() {

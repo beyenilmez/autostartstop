@@ -89,60 +89,54 @@ public class ConnectAction implements Action {
           player
               .createConnectionRequest(targetServer)
               .connect()
-              .thenApply(
-                  result -> {
-                    if (result.isSuccessful()) {
-                      logger.debug(
-                          "({}) {}: Connected '{}' to '{}'",
-                          ruleName,
-                          ACTION_NAME,
-                          playerName,
-                          serverName);
-                      return true;
-                    } else {
-                      String reasonText =
-                          result.getReasonComponent().map(MiniMessageUtil::toPlainText).orElse("");
-                      logger.warn(
-                          "({}) {}: Failed to connect '{}' to '{}': {}",
-                          ruleName,
-                          ACTION_NAME,
-                          playerName,
-                          serverName,
-                          reasonText);
-                      sendConnectionErrorMessage(player, serverName, reasonText, context);
-                      return false;
-                    }
-                  })
-              .exceptionally(
-                  e -> {
-                    logger.error(
-                        "({}) {}: Error connecting '{}': {}",
-                        ruleName,
-                        ACTION_NAME,
-                        playerName,
-                        e.getMessage());
-                    sendConnectionErrorMessage(player, serverName, e.getMessage(), context);
-                    return false;
-                  });
+              .thenApply(result -> {
+                if (result.isSuccessful()) {
+                  logger.debug(
+                      "({}) {}: Connected '{}' to '{}'",
+                      ruleName,
+                      ACTION_NAME,
+                      playerName,
+                      serverName);
+                  return true;
+                } else {
+                  String reasonText =
+                      result.getReasonComponent().map(MiniMessageUtil::toPlainText).orElse("");
+                  logger.warn(
+                      "({}) {}: Failed to connect '{}' to '{}': {}",
+                      ruleName,
+                      ACTION_NAME,
+                      playerName,
+                      serverName,
+                      reasonText);
+                  sendConnectionErrorMessage(player, serverName, reasonText, context);
+                  return false;
+                }
+              })
+              .exceptionally(e -> {
+                logger.error(
+                    "({}) {}: Error connecting '{}': {}",
+                    ruleName,
+                    ACTION_NAME,
+                    playerName,
+                    e.getMessage());
+                sendConnectionErrorMessage(player, serverName, e.getMessage(), context);
+                return false;
+              });
       futures.add(future);
     }
 
     return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
-        .thenRun(
-            () -> {
-              long successCount =
-                  futures.stream()
-                      .map(CompletableFuture::join)
-                      .filter(Boolean::booleanValue)
-                      .count();
-              logger.debug(
-                  "({}) {}: Connected {}/{} player(s) to '{}'",
-                  ruleName,
-                  ACTION_NAME,
-                  successCount,
-                  playersToConnect.size(),
-                  serverName);
-            });
+        .thenRun(() -> {
+          long successCount =
+              futures.stream().map(CompletableFuture::join).filter(Boolean::booleanValue).count();
+          logger.debug(
+              "({}) {}: Connected {}/{} player(s) to '{}'",
+              ruleName,
+              ACTION_NAME,
+              successCount,
+              playersToConnect.size(),
+              serverName);
+        });
   }
 
   private void sendConnectionErrorMessage(

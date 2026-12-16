@@ -51,22 +51,21 @@ public class SleepAction implements Action {
 
     logger.debug("Sleeping for {} ({}ms)", resolvedDuration, sleepDuration.toMillis());
 
-    return CompletableFuture.runAsync(
-        () -> {
-          long startTime = System.currentTimeMillis();
-          try {
-            TimeUnit.MILLISECONDS.sleep(sleepDuration.toMillis());
-            long actualDuration = System.currentTimeMillis() - startTime;
-            logger.debug("SleepAction: sleep completed (actual duration: {}ms)", actualDuration);
-          } catch (InterruptedException e) {
-            long actualDuration = System.currentTimeMillis() - startTime;
-            Thread.currentThread().interrupt();
-            logger.warn(
-                "SleepAction: sleep interrupted after {}ms of {}ms planned",
-                actualDuration,
-                sleepDuration.toMillis());
-          }
-        });
+    return CompletableFuture.runAsync(() -> {
+      long startTime = System.currentTimeMillis();
+      try {
+        TimeUnit.MILLISECONDS.sleep(sleepDuration.toMillis());
+        long actualDuration = System.currentTimeMillis() - startTime;
+        logger.debug("SleepAction: sleep completed (actual duration: {}ms)", actualDuration);
+      } catch (InterruptedException e) {
+        long actualDuration = System.currentTimeMillis() - startTime;
+        Thread.currentThread().interrupt();
+        logger.warn(
+            "SleepAction: sleep interrupted after {}ms of {}ms planned",
+            actualDuration,
+            sleepDuration.toMillis());
+      }
+    });
   }
 
   public String getDuration() {

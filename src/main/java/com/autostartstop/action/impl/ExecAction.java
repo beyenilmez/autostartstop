@@ -93,14 +93,13 @@ public class ExecAction implements Action {
             resolvedWorkingDir,
             resolvedEnvironment,
             resolvedTimeout)
-        .thenAccept(
-            success -> {
-              if (success) {
-                logger.debug("{}: exec completed successfully", contextName);
-              } else {
-                logger.warn("{}: exec failed", contextName);
-              }
-            });
+        .thenAccept(success -> {
+          if (success) {
+            logger.debug("{}: exec completed successfully", contextName);
+          } else {
+            logger.warn("{}: exec failed", contextName);
+          }
+        });
   }
 
   public String getCommand() {

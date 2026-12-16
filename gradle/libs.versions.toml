@@ -18,9 +18,9 @@ mockito = "5.23.0"
 
 # Plugins
 shadow = "9.5.1"
-spotless = "8.8.0"
+spotless = "8.12.0"
 # renovate: datasource=maven depName=com.google.googlejavaformat:google-java-format
-googleJavaFormat = "1.28.0"
+googleJavaFormat = "2.0.0"
 blossom = "2.2.0"
 
 [libraries]

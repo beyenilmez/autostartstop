@@ -90,10 +90,8 @@ public class StartOnProxyStartTemplate implements Template {
             allStarted = allStarted.thenCompose(v -> startAction.execute(context));
           }
 
-          return allStarted.thenAccept(
-              v ->
-                  logger.debug(
-                      "StartOnProxyStartTemplate: all {} server(s) started", servers.size()));
+          return allStarted.thenAccept(v ->
+              logger.debug("StartOnProxyStartTemplate: all {} server(s) started", servers.size()));
         };
 
     // Activate the trigger

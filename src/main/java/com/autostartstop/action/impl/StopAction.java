@@ -65,29 +65,27 @@ public class StopAction implements Action {
     long startTime = System.currentTimeMillis();
     return serverManager
         .stopServer(resolvedServer)
-        .thenAccept(
-            success -> {
-              long duration = System.currentTimeMillis() - startTime;
-              if (success) {
-                logger.info("Server '{}' stopped", resolvedServer);
-              } else {
-                logger.warn(
-                    "StopAction: server '{}' stop returned failure (duration: {}ms)",
-                    resolvedServer,
-                    duration);
-              }
-            })
-        .exceptionally(
-            throwable -> {
-              long duration = System.currentTimeMillis() - startTime;
-              logger.error(
-                  "StopAction: server '{}' stop threw exception after {}ms: {}",
-                  resolvedServer,
-                  duration,
-                  throwable.getMessage(),
-                  throwable);
-              return null;
-            });
+        .thenAccept(success -> {
+          long duration = System.currentTimeMillis() - startTime;
+          if (success) {
+            logger.info("Server '{}' stopped", resolvedServer);
+          } else {
+            logger.warn(
+                "StopAction: server '{}' stop returned failure (duration: {}ms)",
+                resolvedServer,
+                duration);
+          }
+        })
+        .exceptionally(throwable -> {
+          long duration = System.currentTimeMillis() - startTime;
+          logger.error(
+              "StopAction: server '{}' stop threw exception after {}ms: {}",
+              resolvedServer,
+              duration,
+              throwable.getMessage(),
+              throwable);
+          return null;
+        });
   }
 
   public String getServer() {
