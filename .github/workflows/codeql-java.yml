@@ -33,10 +33,21 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
 
+    - name: Read Java version
+      id: java-version
+      run: |
+        python3 - <<'PY' >> "$GITHUB_OUTPUT"
+        import tomllib
+        from pathlib import Path
+
+        catalog = tomllib.loads(Path("gradle/libs.versions.toml").read_text())
+        print(f"version={catalog['versions']['java']}")
+        PY
+
     - name: Set up Java
       uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5
       with:
-        java-version: '21'
+        java-version: ${{ steps.java-version.outputs.version }}
         distribution: 'temurin'
 
     - name: Initialize CodeQL
