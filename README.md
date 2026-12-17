@@ -55,7 +55,7 @@ rules: { ... }     # What should happen under which circumstances.
 
 ## Example Use Cases
 
-- **Auto-start on demand**: Start a server when a player tries to connect and it’s offline.
+- **Auto-start on demand**: Start offline servers when players connect, with optional permission checks and player filters.
 - **Auto-stop when idle**: Stop game servers after they’ve been empty for a duration.
 - **Scheduled tasks**: Nightly restart, backups, or maintenance actions via cron rules.
 - **Smarter server list**: Adjust ping/MOTD behavior while a server is online/offline.
