@@ -4,6 +4,7 @@ import com.autostartstop.PluginLogger;
 import com.autostartstop.config.SettingsConfig;
 import com.autostartstop.config.TriggerConfig;
 import com.autostartstop.context.ExecutionContext;
+import com.autostartstop.server.ManagedServer;
 import com.autostartstop.server.ServerManager;
 import com.autostartstop.trigger.Trigger;
 import com.autostartstop.trigger.TriggerContext;
@@ -63,6 +64,7 @@ public class EmptyServerTrigger implements Trigger {
   // Per-server empty tracking
   private final Map<String, ScheduledTask> pendingEmptyTasks = new ConcurrentHashMap<>();
   private final Map<String, Instant> emptySinceTimestamps = new ConcurrentHashMap<>();
+  private final Map<String, Long> startupGenerations = new ConcurrentHashMap<>();
   private final Set<String> firedServers = ConcurrentHashMap.newKeySet();
   private final Object lock = new Object();
 
@@ -180,6 +182,7 @@ public class EmptyServerTrigger implements Trigger {
       pendingEmptyTasks.clear();
       emptySinceTimestamps.clear();
       firedServers.clear();
+      startupGenerations.clear();
     }
 
     this.ruleName = null;
@@ -220,16 +223,29 @@ public class EmptyServerTrigger implements Trigger {
         continue;
       }
 
-      // Skip if already tracking this server or already fired
+      // A new managed start may happen entirely between periodic checks, so check that and reset
+      // tracking if needed.
+      ManagedServer managedServer = serverManager.getServer(serverName);
+      if (managedServer != null) {
+        long generation = managedServer.getStartupGeneration();
+        synchronized (lock) {
+          Long previous = startupGenerations.put(serverName, generation);
+          if (previous != null && previous.longValue() != generation) {
+            resetEmptyTracking(serverName);
+          }
+        }
+      }
+
+      // Observe occupied/offline servers even after firing, so a later empty period can fire.
+      if (!server.getPlayersConnected().isEmpty() || !isServerOnline(serverName)) {
+        resetEmptyTracking(serverName);
+        continue;
+      }
+
       synchronized (lock) {
         if (pendingEmptyTasks.containsKey(serverName) || firedServers.contains(serverName)) {
           continue;
         }
-      }
-
-      // Check if server is online and empty
-      int playerCount = server.getPlayersConnected().size();
-      if (playerCount == 0 && isServerOnline(serverName)) {
         logger.debug(
             "EmptyServerTrigger: server '{}' detected as empty and online, scheduling timer",
             serverName);
@@ -297,8 +313,8 @@ public class EmptyServerTrigger implements Trigger {
     RegisteredServer server = event.getServer();
     String serverName = server.getServerInfo().getName();
 
-    // Cancel any pending empty timer for this server since a player joined
-    cancelEmptyTimer(serverName);
+    // Reset empty tracking for this server since a player joined
+    resetEmptyTracking(serverName);
 
     // If the player switched FROM another server, check if that server is now empty
     Optional<RegisteredServer> previousServerOpt = event.getPreviousServer();
@@ -362,16 +378,16 @@ public class EmptyServerTrigger implements Trigger {
     }
   }
 
-  /** Cancels any pending empty timer for the given server. */
-  private void cancelEmptyTimer(String serverName) {
+  /** Clears the previous empty period when a server is occupied, offline, or starting again. */
+  private void resetEmptyTracking(String serverName) {
     synchronized (lock) {
       ScheduledTask task = pendingEmptyTasks.remove(serverName);
+      emptySinceTimestamps.remove(serverName);
+      firedServers.remove(serverName);
       if (task != null) {
         task.cancel();
-        emptySinceTimestamps.remove(serverName);
-        firedServers.remove(serverName);
         logger.debug(
-            "EmptyServerTrigger: cancelled empty timer for server '{}' (player joined)",
+            "EmptyServerTrigger: cancelled empty timer for server '{}' (empty period ended)",
             serverName);
       }
     }
@@ -383,18 +399,24 @@ public class EmptyServerTrigger implements Trigger {
       return;
     }
 
-    // Double-check the server is still empty (race condition protection)
-    int currentPlayers = server.getPlayersConnected().size();
-    if (currentPlayers > 0) {
-      logger.debug(
-          "EmptyServerTrigger: empty timer fired for '{}' but server now has {} players, ignoring",
-          serverName,
-          currentPlayers);
-      synchronized (lock) {
-        pendingEmptyTasks.remove(serverName);
-        emptySinceTimestamps.remove(serverName);
+    synchronized (lock) {
+      // A cancelled callback must not fire or remove a replacement timer.
+      if (!emptySince.equals(emptySinceTimestamps.get(serverName))) {
+        return;
       }
-      return;
+
+      // Double-check the server is still empty (race condition protection).
+      int currentPlayers = server.getPlayersConnected().size();
+      pendingEmptyTasks.remove(serverName);
+      emptySinceTimestamps.remove(serverName);
+      if (currentPlayers > 0) {
+        logger.debug(
+            "EmptyServerTrigger: empty timer fired for '{}' but server now has {} players, ignoring",
+            serverName,
+            currentPlayers);
+        return;
+      }
+      firedServers.add(serverName); // Prevent re-firing during the same empty period
     }
 
     logger.debug(
@@ -402,13 +424,6 @@ public class EmptyServerTrigger implements Trigger {
         serverName,
         DurationUtil.format(emptyTime),
         ruleName);
-
-    // Clean up tracking state and mark as fired
-    synchronized (lock) {
-      pendingEmptyTasks.remove(serverName);
-      emptySinceTimestamps.remove(serverName);
-      firedServers.add(serverName); // Prevent re-firing until a player joins and leaves
-    }
 
     // Create execution context
     ExecutionContext context = new ExecutionContext();

@@ -9,6 +9,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 
 /**
@@ -22,6 +23,7 @@ public class ManagedServer {
   private final ServerConfig config;
   private final ServerControlApi controlApi;
   private RegisteredServer registeredServer;
+  private final AtomicLong startupGeneration = new AtomicLong();
 
   public ManagedServer(String name, ServerConfig config, ServerControlApi controlApi) {
     this.name = name;
@@ -113,6 +115,7 @@ public class ManagedServer {
         .start()
         .thenApply(result -> {
           if (result) {
+            startupGeneration.incrementAndGet();
             logger.debug("Server '{}': start command succeeded", name);
           } else {
             logger.warn("Server '{}': start command returned failure", name);
@@ -124,6 +127,11 @@ public class ManagedServer {
           logger.debug("Start exception details for server '{}':", name, e);
           return false;
         });
+  }
+
+  /** Identifies successful start/restart commands, excluding starts skipped as already online. */
+  public long getStartupGeneration() {
+    return startupGeneration.get();
   }
 
   /**
@@ -174,6 +182,7 @@ public class ManagedServer {
         .restart()
         .thenApply(result -> {
           if (result) {
+            startupGeneration.incrementAndGet();
             logger.debug("Server '{}': restart command succeeded", name);
           } else {
             logger.warn("Server '{}': restart command returned failure", name);

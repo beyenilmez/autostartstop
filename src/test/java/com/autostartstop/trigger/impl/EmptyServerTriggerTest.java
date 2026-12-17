@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.autostartstop.config.TriggerConfig;
 import com.autostartstop.context.ExecutionContext;
+import com.autostartstop.server.ManagedServer;
 import com.autostartstop.server.ServerManager;
 import com.autostartstop.trigger.TriggerType;
 import com.velocitypowered.api.event.EventManager;
@@ -17,6 +18,7 @@ import com.velocitypowered.api.proxy.server.ServerInfo;
 import com.velocitypowered.api.scheduler.ScheduledTask;
 import com.velocitypowered.api.scheduler.Scheduler;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -406,6 +408,119 @@ class EmptyServerTriggerTest {
       emptyTimerRunnable.run();
 
       assertNull(captured.get(), "should NOT fire when server has players at expiry");
+    }
+  }
+
+  // ========== Repeated Empty Periods ==========
+
+  @Nested
+  @DisplayName("Repeated empty periods")
+  class RepeatedEmptyPeriods {
+    private final List<ExecutionContext> emissions = new ArrayList<>();
+    private RegisteredServer server;
+    private ManagedServer managedServer;
+    private EmptyServerTrigger trigger;
+    private Runnable periodicCheck;
+
+    @BeforeEach
+    void activateEmptyServer() {
+      server = mock(RegisteredServer.class);
+      ServerInfo info = mock(ServerInfo.class);
+      when(info.getName()).thenReturn("survival");
+      when(server.getServerInfo()).thenReturn(info);
+      when(server.getPlayersConnected()).thenReturn(Collections.emptyList());
+      when(proxy.getAllServers()).thenReturn(List.of(server));
+      when(serverManager.isServerOnline("survival")).thenReturn(true);
+      managedServer = mock(ManagedServer.class);
+      when(serverManager.getServer("survival")).thenReturn(managedServer);
+      trigger =
+          new EmptyServerTrigger(
+              proxy, plugin, serverManager, Duration.ofSeconds(30), Duration.ofSeconds(5), null);
+      trigger.activate(
+          "stop-empty",
+          ctx -> {
+            emissions.add(ctx);
+            return CompletableFuture.completedFuture(null);
+          });
+      // Activation schedules the empty timer first, then the periodic check.
+      periodicCheck = captureScheduledTasks().get(1);
+    }
+
+    private List<Runnable> captureScheduledTasks() {
+      ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+      verify(scheduler, atLeast(2)).buildTask(eq(plugin), runnableCaptor.capture());
+      return runnableCaptor.getAllValues();
+    }
+
+    @Test
+    @DisplayName("fires again after an offline server starts without any player joining")
+    void firesAgainAfterOfflineServerStartsWithoutAnyPlayerJoining() {
+      captureScheduledTasks().get(0).run();
+      assertEquals(1, emissions.size());
+
+      when(serverManager.isServerOnline("survival")).thenReturn(false);
+      periodicCheck.run();
+      assertEquals(2, captureScheduledTasks().size(), "no empty timer while offline");
+
+      when(serverManager.isServerOnline("survival")).thenReturn(true);
+      periodicCheck.run();
+      assertEquals(3, captureScheduledTasks().size());
+      captureScheduledTasks().get(2).run();
+      assertEquals(2, emissions.size());
+    }
+
+    @Test
+    @DisplayName("fires again after a managed start between periodic checks")
+    void firesAgainAfterManagedStartBetweenChecksWithoutAnyPlayerJoining() {
+      captureScheduledTasks().get(0).run();
+      when(managedServer.getStartupGeneration()).thenReturn(1L);
+      periodicCheck.run();
+      assertEquals(3, captureScheduledTasks().size());
+      captureScheduledTasks().get(2).run();
+      assertEquals(2, emissions.size());
+    }
+
+    @Test
+    @DisplayName("does not reset or repeat the timer during the same empty period")
+    void doesNotRepeatDuringSameOnlineEmptyPeriod() {
+      periodicCheck.run();
+      assertEquals(2, captureScheduledTasks().size(), "existing timer must not be reset");
+      captureScheduledTasks().get(0).run();
+      periodicCheck.run();
+      periodicCheck.run();
+      assertEquals(2, captureScheduledTasks().size(), "fired period must not get another timer");
+      assertEquals(1, emissions.size());
+    }
+
+    @Test
+    @DisplayName("ignores a cancelled timer after an offline server returns online")
+    void offlineServerCancelsOldTimerAndGetsFullNewEmptyPeriod() {
+      Runnable oldTimer = captureScheduledTasks().get(0);
+      when(serverManager.isServerOnline("survival")).thenReturn(false);
+      periodicCheck.run();
+      verify(scheduledTask).cancel();
+
+      when(serverManager.isServerOnline("survival")).thenReturn(true);
+      periodicCheck.run();
+      oldTimer.run();
+      assertTrue(emissions.isEmpty(), "cancelled timer must not fire for the new period");
+      captureScheduledTasks().get(2).run();
+      assertEquals(1, emissions.size());
+    }
+
+    @Test
+    @DisplayName("player join clears fired state even without a pending timer")
+    void playerJoinClearsFiredStateEvenWithoutPendingTimer() {
+      captureScheduledTasks().get(0).run();
+      ServerConnectedEvent event = mock(ServerConnectedEvent.class);
+      when(event.getServer()).thenReturn(server);
+      when(event.getPreviousServer()).thenReturn(Optional.empty());
+      trigger.onServerConnected(event);
+      // The periodic check can detect empty again even if the departure event was missed.
+      periodicCheck.run();
+      assertEquals(3, captureScheduledTasks().size());
+      captureScheduledTasks().get(2).run();
+      assertEquals(2, emissions.size());
     }
   }
 
