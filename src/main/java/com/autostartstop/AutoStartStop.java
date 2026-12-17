@@ -342,6 +342,7 @@ public class AutoStartStop {
     ConditionContext conditionContext =
         ConditionContext.builder()
             .variableResolver(variableResolver)
+            .targetResolver(new TargetResolver(variableResolver, proxy))
             .serverManager(serverManager)
             .settings(new SettingsConfig())
             .build();
@@ -491,6 +492,7 @@ public class AutoStartStop {
     ConditionContext conditionContext =
         ConditionContext.builder()
             .variableResolver(variableResolver)
+            .targetResolver(new TargetResolver(variableResolver, proxy))
             .serverManager(serverManager)
             .settings(settings)
             .build();

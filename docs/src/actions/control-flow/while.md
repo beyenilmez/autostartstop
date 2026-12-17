@@ -30,7 +30,7 @@ action:
 | `update_interval` | `1s` | Minimum time between loop iterations |
 
 !!! note "Condition checks"
-    The `checks` and `mode` fields work exactly the same as in [rule conditions](/conditions/index.md). You can use any available condition type (e.g., `server_status`, `player_count`, `string_equals`, `number_compare`) and the same evaluation modes (`all` or `any`).
+    The `checks` and `mode` fields work exactly the same as in [rule conditions](/conditions/index.md). You can use any available condition type (e.g., `server_status`, `player_count`, `has_permission`, `string_equals`, `number_compare`) and the same evaluation modes (`all` or `any`).
 
 ## Example
 

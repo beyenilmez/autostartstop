@@ -8,7 +8,8 @@ public enum ConditionType implements ConfigNamedType {
   STRING_EQUALS("string_equals", StringEqualsCondition::create),
   NUMBER_COMPARE("number_compare", NumberCompareCondition::create),
   SERVER_STATUS("server_status", ServerStatusCondition::create),
-  PLAYER_COUNT("player_count", PlayerCountCondition::create);
+  PLAYER_COUNT("player_count", PlayerCountCondition::create),
+  HAS_PERMISSION("has_permission", HasPermissionCondition::create);
 
   private final String configName;
   private final ConditionCreator creator;

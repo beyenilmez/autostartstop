@@ -78,6 +78,20 @@ class ConditionRegistryTest {
     }
 
     @Test
+    @DisplayName("should create has_permission condition")
+    void shouldCreateHasPermission() {
+      setupContext();
+      Map<String, Object> configMap = new HashMap<>();
+      configMap.put(
+          "has_permission",
+          Map.of("player", "${connection.player}", "permission", "servers.start"));
+
+      Condition condition = registry.create(configMap);
+      assertNotNull(condition);
+      assertEquals(ConditionType.HAS_PERMISSION, condition.getType());
+    }
+
+    @Test
     @DisplayName("should return null for unknown condition type")
     void shouldReturnNullForUnknown() {
       setupContext();

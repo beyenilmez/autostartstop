@@ -6,6 +6,7 @@ Conditions define **if** a rule should execute. They filter triggers to ensure a
 
 - **[server_status](server-status.md)**: Check if server is online/offline
 - **[player_count](player-count.md)**: Check player count on a server
+- **[has_permission](has-permission.md)**: Check a player's proxy permission
 - **[string_equals](string-equals.md)**: Compare two strings
 - **[number_compare](number-compare.md)**: Compare numeric values
 

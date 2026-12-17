@@ -53,6 +53,7 @@ Available conditions:
 |-----------|-------------|
 | `server_status` | Check if server is online/offline |
 | `player_count` | Check player count on a server |
+| `has_permission` | Check a player's proxy permission |
 | `string_equals` | Compare two strings |
 | `number_compare` | Compare numeric values |
 

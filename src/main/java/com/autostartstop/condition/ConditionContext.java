@@ -3,10 +3,19 @@ package com.autostartstop.condition;
 import com.autostartstop.config.SettingsConfig;
 import com.autostartstop.context.VariableResolver;
 import com.autostartstop.server.ServerManager;
+import com.autostartstop.util.TargetResolver;
 
 /** Context object that provides all dependencies needed by condition factories. */
 public record ConditionContext(
-    VariableResolver variableResolver, ServerManager serverManager, SettingsConfig settings) {
+    VariableResolver variableResolver,
+    ServerManager serverManager,
+    SettingsConfig settings,
+    TargetResolver targetResolver) {
+  public ConditionContext(
+      VariableResolver variableResolver, ServerManager serverManager, SettingsConfig settings) {
+    this(variableResolver, serverManager, settings, null);
+  }
+
   /** Creates a builder for constructing a ConditionContext. */
   public static Builder builder() {
     return new Builder();
@@ -16,6 +25,7 @@ public record ConditionContext(
     private VariableResolver variableResolver;
     private ServerManager serverManager;
     private SettingsConfig settings;
+    private TargetResolver targetResolver;
 
     public Builder variableResolver(VariableResolver variableResolver) {
       this.variableResolver = variableResolver;
@@ -32,8 +42,13 @@ public record ConditionContext(
       return this;
     }
 
+    public Builder targetResolver(TargetResolver targetResolver) {
+      this.targetResolver = targetResolver;
+      return this;
+    }
+
     public ConditionContext build() {
-      return new ConditionContext(variableResolver, serverManager, settings);
+      return new ConditionContext(variableResolver, serverManager, settings, targetResolver);
     }
   }
 }
