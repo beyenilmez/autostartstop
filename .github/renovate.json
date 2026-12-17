@@ -10,6 +10,11 @@
     "ignorePaths": ["docs/requirements-lock.txt"],
     "packageRules": [
       {
+        "description": "Keep Velocity API at the minimum supported proxy version",
+        "matchPackageNames": ["com.velocitypowered:velocity-api"],
+        "enabled": false
+      },
+      {
         "description": "Docs Python tooling: show on dashboard only, no automatic PRs",
         "matchManagers": ["pip_requirements", "pyenv"],
         "dependencyDashboardApproval": true

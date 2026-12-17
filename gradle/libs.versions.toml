@@ -2,7 +2,7 @@
 # Java
 java = "21"
 
-# Velocity
+# Velocity: compile against the minimum supported proxy version.
 velocity = "3.4.0"
 
 # Libraries
