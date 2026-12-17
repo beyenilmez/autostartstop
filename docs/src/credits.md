@@ -11,7 +11,7 @@ AutoStartStop uses the following open-source libraries and frameworks:
 | Library | Version | Description | License |
 |---------|---------|-------------|---------|
 | [Velocity API](https://github.com/PaperMC/Velocity) | 3.4.0 | Velocity proxy framework API | GPL-3.0 |
-| [BoostedYAML](https://github.com/dejvokep/boosted-yaml) | 1.3.7 <!-- renovate: datasource=maven depName=dev.dejvokep:boosted-yaml --> | Configuration management library | Apache-2.0 |
+| [BoostedYAML](https://github.com/dejvokep/boosted-yaml) | 1.3.8 <!-- renovate: datasource=maven depName=dev.dejvokep:boosted-yaml --> | Configuration management library | Apache-2.0 |
 | [AMP API](https://github.com/beyenilmez/ampapi-java) | 2.0.0 <!-- renovate: datasource=maven depName=com.bedirhanyenilmez:ampapi --> | AMP API library | MIT |
 | [Result4j](https://github.com/sviperll/result4j) | 1.2.0 <!-- renovate: datasource=maven depName=com.github.sviperll:result4j --> | Result type implementation for Java | Apache-2.0 |
 | [Cron Utils](https://github.com/jmrozanec/cron-utils) | 9.2.1 <!-- renovate: datasource=maven depName=com.cronutils:cron-utils --> | Cron expression parsing and scheduling | Apache-2.0 |
@@ -24,8 +24,8 @@ The following libraries are used for testing:
 
 | Library | Version | Description | License |
 |---------|---------|-------------|---------|
-| [JUnit Jupiter](https://github.com/junit-team/junit5) | 6.1.1 <!-- renovate: datasource=maven depName=org.junit.jupiter:junit-jupiter --> | Unit testing framework for Java | EPL-2.0 |
-| [Mockito](https://github.com/mockito/mockito) | 5.23.0 <!-- renovate: datasource=maven depName=org.mockito:mockito-core --> | Mocking framework for unit tests | MIT |
+| [JUnit Jupiter](https://github.com/junit-team/junit5) | 6.1.3 <!-- renovate: datasource=maven depName=org.junit.jupiter:junit-jupiter --> | Unit testing framework for Java | EPL-2.0 |
+| [Mockito](https://github.com/mockito/mockito) | 5.25.0 <!-- renovate: datasource=maven depName=org.mockito:mockito-core --> | Mocking framework for unit tests | MIT |
 
 ## Documentation Tools
 
