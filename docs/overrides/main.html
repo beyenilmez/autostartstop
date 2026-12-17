@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+{{ super() }}
+{% if page %}
+<link rel="alternate" type="text/markdown" href="{{ config.site_url.rstrip('/') }}/{{ page.file.src_uri }}">
+<link rel="describedby" href="{{ config.site_url.rstrip('/') }}/llms.txt">
+{% endif %}
+{% endblock %}
