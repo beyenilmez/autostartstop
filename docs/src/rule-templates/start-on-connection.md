@@ -10,6 +10,7 @@ rules:
     template: start_on_connection      # Template type
     servers: ['survival', 'creative']  # List of server names to monitor
     players: ['alice', 'bob']          # Optional: Filter by player names
+    start_permission: ""               # Optional: Permission to start offline servers
     mode: waiting_server  # Connection handling mode: none, disconnect, hold, waiting_server
     # ... mode-specific configuration
 ```
@@ -20,9 +21,15 @@ rules:
 |-------|---------|-------------|
 | `servers` | - | List of server names to monitor. At least one server must be specified. |
 | `players` | - | Optional list of player names to filter. If specified, only these players will trigger the template. |
+| `start_permission` | - | Permission required to start an offline target server. Empty disables the check. Supports variables. |
+| `permission_denied_message` | `"<red>You don't have permission to start <gold>${connection.server.name}</gold>."` | Disconnect message shown when the startup permission check fails. Supports variables and MiniMessage formatting. |
 | `mode` | `none` | Connection handling mode. See [Connection modes](#connection-modes) for details. |
 | `disconnect_message` | `"<gold>${connection.server.name}</gold> is currently <gray>${${connection.server.name}.state}</gray>. Try again in a few seconds."` | Message to show when disconnecting player (for `disconnect` mode). Supports variables. |
 | `waiting_server` | - | Configuration for `waiting_server` mode. See [Waiting server configuration](#waiting-server-configuration). |
+
+`start_permission` controls who can start a server. Players without it receive
+`permission_denied_message` and are disconnected if the server needs starting.
+They can still join servers that are already running.
 
 ## Connection modes
 

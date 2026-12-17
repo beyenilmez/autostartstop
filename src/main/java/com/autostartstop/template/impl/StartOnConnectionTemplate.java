@@ -18,6 +18,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +42,9 @@ import org.slf4j.Logger;
  *   <li><b>waiting_server</b>: Send player to waiting server while target starts
  * </ul>
  *
+ * <p>An optional startup permission restricts starting offline servers. Joining an online server
+ * does not require this permission. Denied players are disconnected.
+ *
  * <p>Configuration:
  *
  * <pre>
@@ -52,6 +56,8 @@ import org.slf4j.Logger;
  *   players:  # optional
  *     - alice
  *     - bob
+ *   start_permission: ""  # optional; e.g. autostartstop.start.${connection.server.name}
+ *   permission_denied_message: "..."  # shown when the startup permission check fails
  *   mode: waiting_server
  *   waiting_server:
  *     server: limbo
@@ -97,6 +103,8 @@ public class StartOnConnectionTemplate implements Template {
   private final ConnectionMode mode;
   private final WaitingServerConfig waitingServerConfig;
   private final String disconnectMessage;
+  private final String startPermission;
+  private final String permissionDeniedMessage;
 
   private String ruleName;
   private ConnectionTrigger trigger;
@@ -112,6 +120,9 @@ public class StartOnConnectionTemplate implements Template {
 
   private static final String DEFAULT_DISCONNECT_MESSAGE =
       "<gold>${connection.server.name}</gold> is currently <gray>${${connection.server.name}.state}</gray>. Try again in a few seconds.";
+
+  private static final String DEFAULT_PERMISSION_DENIED_MESSAGE =
+      "<red>You don't have permission to start <gold>${connection.server.name}</gold>.";
 
   /** Creates a StartOnConnectionTemplate from the given configuration. */
   @SuppressWarnings("unchecked")
@@ -142,8 +153,20 @@ public class StartOnConnectionTemplate implements Template {
       disconnectMessage = DEFAULT_DISCONNECT_MESSAGE;
     }
 
+    String permissionDeniedMessage = config.getPermissionDeniedMessage();
+    if (permissionDeniedMessage == null || permissionDeniedMessage.isBlank()) {
+      permissionDeniedMessage = DEFAULT_PERMISSION_DENIED_MESSAGE;
+    }
+
     return new StartOnConnectionTemplate(
-        context, servers, players, mode, waitingServerConfig, disconnectMessage);
+        context,
+        servers,
+        players,
+        mode,
+        waitingServerConfig,
+        disconnectMessage,
+        config.getStartPermission(),
+        permissionDeniedMessage);
   }
 
   private static ConnectionMode parseMode(String modeStr) {
@@ -151,7 +174,7 @@ public class StartOnConnectionTemplate implements Template {
       return ConnectionMode.NONE;
     }
     try {
-      return ConnectionMode.valueOf(modeStr.toUpperCase());
+      return ConnectionMode.valueOf(modeStr.toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException e) {
       logger.warn("Unknown connection mode '{}', defaulting to NONE", modeStr);
       return ConnectionMode.NONE;
@@ -164,13 +187,17 @@ public class StartOnConnectionTemplate implements Template {
       List<String> players,
       ConnectionMode mode,
       WaitingServerConfig waitingServerConfig,
-      String disconnectMessage) {
+      String disconnectMessage,
+      String startPermission,
+      String permissionDeniedMessage) {
     this.context = context;
     this.servers = servers;
     this.players = players;
     this.mode = mode;
     this.waitingServerConfig = waitingServerConfig;
     this.disconnectMessage = disconnectMessage;
+    this.startPermission = startPermission;
+    this.permissionDeniedMessage = permissionDeniedMessage;
   }
 
   @Override
@@ -289,6 +316,23 @@ public class StartOnConnectionTemplate implements Template {
         allowConnection(targetServerName, ctx);
       }
       return CompletableFuture.completedFuture(null);
+    }
+
+    // This permission controls starting an offline server.
+    if (!startPermission.isBlank()) {
+      String permission = context.variableResolver().resolve(startPermission, ctx);
+      if (permission == null
+          || permission.isBlank()
+          || permission.contains("${")
+          || !player.hasPermission(permission)) {
+        Object eventObj = ctx.getVariable("connection");
+        if (eventObj instanceof ServerPreConnectEvent event) {
+          event.setResult(ServerPreConnectEvent.ServerResult.denied());
+        }
+        String message = context.variableResolver().resolve(permissionDeniedMessage, ctx);
+        player.disconnect(MiniMessageUtil.parse(message));
+        return CompletableFuture.completedFuture(null);
+      }
     }
 
     logger.debug(

@@ -70,6 +70,16 @@ public class TemplateConfig {
     return getString("disconnect_message");
   }
 
+  /** Gets the startup permission (for start_on_connection template). Empty disables the check. */
+  public String getStartPermission() {
+    return getString("start_permission", "");
+  }
+
+  /** Gets the permission denial message (for start_on_connection template). */
+  public String getPermissionDeniedMessage() {
+    return getString("permission_denied_message");
+  }
+
   // ========== Delegated ConfigAccessor Methods ==========
 
   public String getString(String key) {

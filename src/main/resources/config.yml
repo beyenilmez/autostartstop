@@ -54,7 +54,7 @@ defaults:
 # ============================================================================
 # Define servers that this plugin can manage.
 # Each server must also be registered in Velocity's velocity.toml.
-# 
+#
 # The plugin can ONLY operate on servers defined in this section.
 #
 # For detailed server configuration options, see:
@@ -107,7 +107,7 @@ servers:
 # RULES
 # ============================================================================
 # Rules execute actions based on triggers and conditions.
-# 
+#
 # Rule structure: https://beyenilmez.github.io/autostartstop/configuration/rules
 #   triggers:    - What events should fire this rule
 #   conditions:  - (Optional) Should the rule execute
@@ -177,6 +177,8 @@ rules:
     enabled: false
     template: start_on_connection
     servers: []  # List of server names to monitor
+    start_permission: ""  # Optional permission to start offline servers, e.g. autostartstop.start.${connection.server.name}
+    permission_denied_message: "<red>You don't have permission to start <gold>${connection.server.name}</gold>."
     # For mode-specific configuration, see:
     # https://beyenilmez.github.io/autostartstop/rule-templates/start-on-connection/#connection-modes
     mode: waiting_server  # Connection handling mode: none, disconnect, hold, waiting_server
